@@ -196,6 +196,20 @@ final class QueryTest extends DbTestCase
         $this->assertSame(self::N, $query->count);
     }
 
+    public function test_count_column_named_after_reserved_word(): void
+    {
+        $model = $this->nodes->model;
+        // Added with raw SQL because the table renderers don't quote column names.
+        $model->connection->exec(
+            'ALTER TABLE ' . $this->quote_identifier($model->name)
+            . ' ADD COLUMN ' . $this->quote_identifier('order') . ' INTEGER NOT NULL DEFAULT 1'
+        );
+
+        $actual = $this->nodes->count('order');
+
+        $this->assertEquals([ 1 => self::N ], $actual);
+    }
+
     public function test_join_with_expression(): void
     {
         $query = $this->updates->join(expression: "INNER JOIN madonna USING(madonna_id)");

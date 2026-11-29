@@ -1123,7 +1123,7 @@ class Query implements IteratorAggregate
                 $query .= $this->quote_identifier($column) . ", $method(" . $this->quote_identifier($column) . ")";
 
                 // The grouping is only for this computation, the query must remain reusable.
-                $source = (clone $this)->group($column);
+                $source = (clone $this)->group($this->quote_identifier($column));
             } else {
                 $query .= "$method(" . $this->quote_identifier($column) . ")";
             }
