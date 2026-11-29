@@ -518,6 +518,19 @@ echo Article::query()->maximum('date');                             // 2026-10-1
 echo Article::where([ 'is_online' => true ])->average('views');     // 42
 ```
 
+The total of a `DECIMAL` column is converted to a `float` by `sum()`, which can lose precision, with
+amounts of money for instance. For an exact total on MySQL and PostgreSQL, which return it as a
+`string`, select it instead. SQLite computes decimals as floating point numbers either way.
+
+<!-- doc-test: skip: the example records of the documentation have no decimal column -->
+```php
+<?php
+
+namespace App;
+
+$total = Product::query()->select('SUM(price)')->rc; // "1234567890123456.78"
+```
+
 
 
 ## Some useful properties
