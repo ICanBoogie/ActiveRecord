@@ -205,6 +205,23 @@ final class QueryIncludesTest extends DbTestCase
         $this->assertCount(3, $actual);
     }
 
+    public function test_a_unique_class_mode_is_accepted(): void
+    {
+        $actual = $this->cars->query()->includes('brand')->all(PDO::FETCH_CLASS | PDO::FETCH_UNIQUE, Car::class);
+
+        $this->assertCount(3, $actual);
+        $this->assertSame([ "Smart", "Fiat", "Smart" ], $this->read_brand_names($actual));
+    }
+
+    public function test_a_grouped_class_mode_with_includes_is_refused(): void
+    {
+        $query = $this->cars->query()->includes('brand');
+
+        $this->expectException(LogicException::class);
+
+        $query->all(PDO::FETCH_CLASS | PDO::FETCH_GROUP, Car::class);
+    }
+
     /**
      * @param iterable<mixed> $cars
      *

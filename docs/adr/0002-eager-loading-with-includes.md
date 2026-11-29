@@ -198,10 +198,10 @@ the sketches above:
   value of a key column from a record, and returns `null` for an unset or empty (`''`) key. A key
   of `0` is returned as is, but the lazy getter rejects it (`!$id`), so the preload skips the
   owners with a `0` key too, to behave the same.
-- The check that includes need a record fetch mode masks the mode with `0xFFFF`, so that
-  `PDO::FETCH_CLASS | PDO::FETCH_PROPS_LATE` is accepted: the flags are in the high bits. It runs
-  once the statement was executed, because both paths of `all()` share the fetch. A rejected call
-  costs one wasted query, for what is a programming error.
+- The check that includes need a record fetch mode accepts `PDO::FETCH_CLASS`, alone or with
+  `PDO::FETCH_PROPS_LATE`, `PDO::FETCH_CLASSTYPE`, or `PDO::FETCH_UNIQUE`. `PDO::FETCH_GROUP` is
+  rejected because it nests the records. The flags are named, not masked by position, since their
+  values differ between PHP 8.4 and 8.5. A rejected call runs no query.
 - `Query::all()` returns `array<mixed>`. The path with includes narrows the fetched records to
   `ActiveRecord[]` with an inline `@var`, as `HasOneRelation::__invoke()` already does for `one`.
 

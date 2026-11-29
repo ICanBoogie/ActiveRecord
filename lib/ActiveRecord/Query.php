@@ -921,7 +921,8 @@ class Query implements IteratorAggregate
     /**
      * Resolves fetch mode.
      *
-     * @return array{ 0: PDO::FETCH_*, 1?: mixed, 2?: mixed }
+     * @return array{ 0: int, 1?: mixed, 2?: mixed } Element 0 is a `PDO::FETCH_*` mode, possibly
+     *     combined with flags.
      */
     private function resolve_fetch_mode(mixed ...$mode): array
     {
@@ -961,8 +962,12 @@ class Query implements IteratorAggregate
             return $this->execute()->all(...$fetch_mode);
         }
 
-        // Flags such as `PDO::FETCH_PROPS_LATE` are in the high bits of the mode.
-        if (($fetch_mode[0] & 0xFFFF) !== PDO::FETCH_CLASS) {
+        // The values of the flags depend on the PHP version, so they can't be masked by position.
+        $base_mode = $fetch_mode[0] & ~(PDO::FETCH_PROPS_LATE | PDO::FETCH_CLASSTYPE);
+
+        // `FETCH_UNIQUE` is compared as a whole: in PHP 8.4 it includes the bit of `FETCH_GROUP`,
+        // which nests the records and must be refused.
+        if ($base_mode !== PDO::FETCH_CLASS && $base_mode !== (PDO::FETCH_CLASS | PDO::FETCH_UNIQUE)) {
             throw new LogicException("Relations can only be included when fetching records.");
         }
 
