@@ -166,13 +166,39 @@ final class QueryAggregatesTest extends DbTestCase
         $this->assertSame(2, $query->maximum('kind'));
     }
 
-    public function test_a_computation_without_a_result_is_refused(): void
+    /**
+     * @param Closure(Query<Node>): mixed $compute
+     */
+    #[DataProvider('provide_a_grouped_or_limited_computation')]
+    public function test_a_grouped_or_limited_computation_is_refused(Closure $compute): void
     {
-        $query = $this->nodes->skip(1);
-
         $this->expectException(LogicException::class);
 
-        $query->sum('kind');
+        $compute($this->nodes);
+    }
+
+    /**
+     * @return array<string, array{ Closure(Query<Node>): mixed }>
+     */
+    public static function provide_a_grouped_or_limited_computation(): array
+    {
+        return [
+            "average() with group()" => [ fn(Query $q) => $q->group('kind')->average('kind') ],
+            "sum() with group()" => [ fn(Query $q) => $q->group('kind')->sum('kind') ],
+            "sum() with skip()" => [ fn(Query $q) => $q->skip(1)->sum('kind') ],
+            "sum() with take()" => [ fn(Query $q) => $q->take(1)->sum('kind') ],
+            "minimum() with skip()" => [ fn(Query $q) => $q->skip(1)->minimum('kind') ],
+            "maximum() with take()" => [ fn(Query $q) => $q->take(1)->maximum('kind') ],
+        ];
+    }
+
+    public function test_a_computation_accepts_limits_that_were_removed(): void
+    {
+        $query = $this->nodes->take(1)->take(null)->skip(0);
+
+        $actual = $query->sum('kind');
+
+        $this->assertSame(4, $actual);
     }
 
     public function test_a_float_is_not_truncated_by_rc(): void

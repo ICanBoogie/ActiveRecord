@@ -505,8 +505,8 @@ into account.
 - `minimum()` and `maximum()` return the value as the database does, e.g. a `string` for a date.
 - `average()`, `minimum()` and `maximum()` return `null` if no record has a value.
 
-They don't compute over the groups of `group()`, nor within the limits of `take()`: with `group()`,
-the result is that of the first group, and `skip()` throws `LogicException`.
+They compute a single value over all the matching records, so they throw `LogicException` if
+`group()`, `skip()` or `take()` was used. To compute a value per group, use it in `select()`.
 
 ```php
 <?php

@@ -78,6 +78,8 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
   limits of `skip()` and `take()`, and the distinct rows of a `SELECT DISTINCT`.
 - `Query::average()` returns `?float` instead of `int`, and `sum()` returns `int|float` instead of
   `int`. `minimum()` and `maximum()` return `int|float|string|null` instead of `int|string`.
+- `Query::average()`, `sum()`, `minimum()`, and `maximum()` throw `LogicException` if `group()`,
+  `skip()`, or `take()` was used.
 - `Query::$rc` and `Statement::$rc` can be a `float`.
 - `Query::join(record:)` resolves the join from the relations between the models instead of guessing
   the key, and throws `RelationNotFound` or `AmbiguousRelation` (both `LogicException`) when no relation, or more than one, links them. `on` can

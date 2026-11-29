@@ -1167,18 +1167,20 @@ class Query implements IteratorAggregate
      * @param 'AVG'|'MAX'|'MIN'|'SUM' $method
      * @param non-empty-string $column
      *
-     * @throws LogicException if the computation has no result, e.g. with {@see skip()}.
+     * @throws LogicException if {@see group()}, {@see skip()}, or {@see take()} was used.
      */
     private function compute(string $method, string $column): int|float|string|null
     {
-        // The order doesn't change the result, and PostgreSQL rejects it. With groups however, it
-        // decides which one comes first.
+        !$this->group && !$this->skip && !$this->take
+            or throw new LogicException("Computations don't support group(), skip(), nor take().");
+
+        // The order doesn't change the result, and PostgreSQL rejects it.
         $query = "SELECT $method(" . $this->quote_identifier($column) . ") AS result "
-            . $this->render_from() . $this->render_main(ordered: $this->group !== null);
+            . $this->render_from() . $this->render_main(ordered: false);
         $result = ($this->model)($query, $this->args)->rc;
 
-        $result !== false
-            or throw new LogicException("The computation has no result, check skip() and group().");
+        // Without groups or limits, a computation always has a row.
+        assert($result !== false);
 
         return $result;
     }
