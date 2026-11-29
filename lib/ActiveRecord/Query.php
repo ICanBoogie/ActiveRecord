@@ -171,8 +171,7 @@ class Query implements IteratorAggregate
      */
     public function __construct(
         public readonly Model $model // @phpstan-ignore generics.variance
-    )
-    {
+    ) {
     }
 
     /**
