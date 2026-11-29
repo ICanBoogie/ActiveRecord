@@ -1164,59 +1164,68 @@ class Query implements IteratorAggregate
      *
      * @param non-empty-string $method
      * @param non-empty-string|null $column
-     *
-     * @return string|array<string, string>
      */
-    private function compute(string $method, ?string $column = null): string|array
+    private function compute(string $method, ?string $column = null): string
     {
-        $query = 'SELECT ';
-        $source = $this;
-
-        if ($column) {
-            if ($method == 'COUNT') {
-                $query .= $this->quote_identifier($column) . ", $method(" . $this->quote_identifier($column) . ")";
-
-                // The grouping is only for this computation, the query must remain reusable.
-                $source = (clone $this)->group($this->quote_identifier($column));
-            } else {
-                $query .= "$method(" . $this->quote_identifier($column) . ")";
-            }
-        } else {
-            $query .= $method . '(*)';
-        }
-
-        $query .= ' AS count ' . $this->render_from() . $source->render_main();
+        $expression = $column ? $this->quote_identifier($column) : '*';
+        $query = "SELECT $method($expression) AS count " . $this->render_from() . $this->render_main();
         $statement = ($this->model)($query, $this->args);
-
-        if ($method == 'COUNT' && $column) {
-            // @phpstan-ignore-next-line
-            return $statement->pairs;
-        }
 
         // @phpstan-ignore-next-line
         return $statement->rc;
     }
 
     /**
-     * Implement the 'COUNT' computation.
+     * Count the records matching the query.
      *
-     * @param non-empty-string|null $column The name of the column to count.
+     * @param non-empty-string|null $column Deprecated, use {@see count_by_column()}.
      *
-     * @return int|array<non-empty-string, int>
+     * @return ($column is null ? int : array<int|string, int>)
      */
     public function count(?string $column = null): int|array
     {
-        // @phpstan-ignore-next-line
-        return $this->compute('COUNT', $column);
+        if ($column !== null) {
+            // `#[\Deprecated]` cannot target parameters, hence `trigger_error()`.
+            trigger_error(
+                "Passing a column to Query::count() is deprecated since icanboogie/activerecord 7.0,"
+                . " use count_by_column()",
+                E_USER_DEPRECATED
+            );
+
+            return $this->count_by_column($column);
+        }
+
+        // @phpstan-ignore return.type (PHP converts the numeric string, and throws if there's no row)
+        return $this->compute('COUNT');
     }
 
     /**
-     * @var int|array<non-empty-string, int>
+     * The number of records matching the query.
      *
      * @see self::count()
      */
-    public int|array $count {
+    public int $count {
         get => $this->count();
+    }
+
+    /**
+     * Count the records matching the query, for each value of a column.
+     *
+     * @param non-empty-string $column
+     *
+     * @return array<int|string, int> The number of records, by value of the column. The records
+     *     without a value are under the empty string.
+     */
+    public function count_by_column(string $column): array
+    {
+        $identifier = $this->quote_identifier($column);
+        // The grouping is only for this computation, the query must remain reusable.
+        $grouped = (clone $this)->group($identifier);
+        // `COUNT(*)`, because `COUNT($column)` doesn't count the records without a value.
+        $query = "SELECT $identifier, COUNT(*) AS count " . $this->render_from() . $grouped->render_main();
+
+        /** @var array<int|string, int> */
+        return ($this->model)($query, $this->args)->pairs;
     }
 
     /**
@@ -1237,7 +1246,6 @@ class Query implements IteratorAggregate
      */
     public function minimum(string $column): int|string
     {
-        // @phpstan-ignore-next-line
         return $this->compute('MIN', $column);
     }
 
@@ -1248,7 +1256,6 @@ class Query implements IteratorAggregate
      */
     public function maximum(string $column): int|string
     {
-        // @phpstan-ignore-next-line
         return $this->compute('MAX', $column);
     }
 

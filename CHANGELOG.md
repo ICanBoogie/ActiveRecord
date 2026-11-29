@@ -30,6 +30,7 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - Added `Query::records()` and `Query::record()`, typed counterparts of `all()` and `one()`:
   they return a list of records, and the first record or `null`. The `records` and `record`
   properties are their aliases. They throw `LogicException` if `select()` or `mode()` was used.
+- Added `Query::count_by_column()`, which returns the number of records for each value of a column.
 - Added `Query::includes()` to preload belongs-to, has-one and has-many relations, with one query
   per relation, on the records fetched by `all()`, `records()`, `record()`, their properties, and
   iteration, e.g. `Comment::query()->includes('user')`. `Relation::preload()` does it for records
@@ -72,6 +73,7 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - `Model::find_one()` and `find_many()`, and the relations, including their preloading, fetch with
   `Query::$record` and `$records`, so they throw `LogicException` if a custom query class calls
   `select()` or `mode()` on every query.
+- The `Query::$count` property is typed `int` instead of `int|array`.
 - `Query::join(record:)` resolves the join from the relations between the models instead of guessing
   the key, and throws `RelationNotFound` or `AmbiguousRelation` (both `LogicException`) when no relation, or more than one, links them. `on` can
   be a column or an `ON` expression.
@@ -137,6 +139,7 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 
 - `Model::find()` is deprecated, use `Model::find_one()` or `Model::find_many()`.
 - `Query::$prepared` is deprecated.
+- Passing a column to `Query::count()` is deprecated, use `Query::count_by_column()`.
 - Deprecated features now emit an `E_USER_DEPRECATED` notice, in addition to the `@deprecated` tag.
 
 ### Other Changes
@@ -148,6 +151,7 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - Fixed `Query::count($column)` leaving its `GROUP BY` clause on the query.
 - Fixed `Query::count($column)` not quoting the column in its `GROUP BY` clause, which failed with
   reserved words.
+- Fixed `Query::count($column)` reporting 0 records without a value in the column.
 - Fixed float values being truncated to integers when saved.
 - Fixed MySQL tables always being created with the `utf8_general_ci` collate, they now use the
   collate of the connection.

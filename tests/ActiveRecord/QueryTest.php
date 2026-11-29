@@ -184,19 +184,38 @@ final class QueryTest extends DbTestCase
         ], $query->conditions_args);
     }
 
-    public function test_count_column_leaves_query_unchanged(): void
+    public function test_count_by_column_counts_the_records_of_each_value(): void
+    {
+        $this->add_flag_column();
+
+        $actual = $this->nodes->count_by_column('flag');
+
+        // The records without a value are under the empty string.
+        $this->assertEquals([ 1 => 3, 2 => 2, '' => 5 ], $actual);
+    }
+
+    public function test_count_by_column_applies_the_conditions(): void
+    {
+        $this->add_flag_column();
+
+        $actual = $this->nodes->where('nid <= ?', 4)->count_by_column('flag');
+
+        $this->assertEquals([ 1 => 3, 2 => 1 ], $actual);
+    }
+
+    public function test_count_by_column_leaves_query_unchanged(): void
     {
         $query = $this->articles;
         $expected = (string)$query;
 
-        $query->count('rating');
+        $query->count_by_column('rating');
         $actual = (string)$query;
 
         $this->assertSame($expected, $actual);
         $this->assertSame(self::N, $query->count);
     }
 
-    public function test_count_column_named_after_reserved_word(): void
+    public function test_count_by_column_named_after_reserved_word(): void
     {
         $model = $this->nodes->model;
         // Added with raw SQL because the table renderers don't quote column names.
@@ -205,9 +224,44 @@ final class QueryTest extends DbTestCase
             . ' ADD COLUMN ' . $this->quote_identifier('order') . ' INTEGER NOT NULL DEFAULT 1'
         );
 
-        $actual = $this->nodes->count('order');
+        $actual = $this->nodes->count_by_column('order');
 
         $this->assertEquals([ 1 => self::N ], $actual);
+    }
+
+    public function test_count_with_a_column_is_deprecated(): void
+    {
+        $this->add_flag_column();
+        $errors = [];
+        set_error_handler(function (int $errno, string $errstr) use (&$errors): bool {
+            $errors[] = [ $errno, $errstr ];
+
+            return true;
+        });
+
+        try {
+            $actual = $this->nodes->count('flag');
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertEquals([ 1 => 3, 2 => 2, '' => 5 ], $actual);
+        $this->assertCount(1, $errors);
+        $this->assertSame(E_USER_DEPRECATED, $errors[0][0]);
+        $this->assertStringContainsString('use count_by_column()', $errors[0][1]);
+    }
+
+    /**
+     * Adds a nullable `flag` column to the nodes: 3 of them have 1, 2 have 2, and 5 have no value.
+     */
+    private function add_flag_column(): void
+    {
+        $model = $this->nodes->model;
+        $table = $this->quote_identifier($model->name);
+
+        $model->connection->exec("ALTER TABLE $table ADD COLUMN flag INTEGER NULL");
+        $model->connection->exec("UPDATE $table SET flag = 1 WHERE nid <= 3");
+        $model->connection->exec("UPDATE $table SET flag = 2 WHERE nid IN (4, 5)");
     }
 
     public function test_join_with_expression(): void

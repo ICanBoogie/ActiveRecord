@@ -467,15 +467,18 @@ echo Article::where([ 'is_online' => true ])->count;  // 1
 echo Article::query()->join(record: Comment::class)->count; // 1
 ```
 
-The `count()` method returns an array with the number of records for each value of a column:
+The `count_by_column()` method returns an array with the number of records for each value of a
+column. The records without a value are counted under the empty string.
 
 ```php
 <?php
 
 namespace App;
 
-$counts = Article::query()->count('user_id'); // [ 1 => 1, 2 => 1 ]
+$counts = Article::query()->count_by_column('user_id'); // [ 1 => 1, 2 => 1 ]
 ```
+
+Passing a column to `count()` is deprecated.
 
 
 
