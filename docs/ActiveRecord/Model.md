@@ -126,8 +126,8 @@ namespace App;
 
 /* @var $model \ICanBoogie\ActiveRecord\Model */
 
-$articles = $model->where([ 'is_online' => true ])->order('-date')->all;
-$articles = Article::where([ 'is_online' => true ])->order('-date')->all;
+$articles = $model->where([ 'is_online' => true ])->order('-date')->records;
+$articles = Article::where([ 'is_online' => true ])->order('-date')->records;
 $count = Article::query()->count;
 ```
 
@@ -199,7 +199,7 @@ instances:
 
 namespace App;
 
-$articles = Article::query()->online->ordered()->all;
+$articles = Article::query()->online->ordered()->records;
 ```
 
 

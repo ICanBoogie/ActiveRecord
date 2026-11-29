@@ -52,8 +52,7 @@ final readonly class HasManyRelation extends HasRelation
                 return $loaded;
             }
 
-            /** @var list<ActiveRecord> */
-            return $this->query($record)->all;
+            return $this->query($record)->records;
         };
     }
 

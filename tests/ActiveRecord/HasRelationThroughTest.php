@@ -61,7 +61,7 @@ final class HasRelationThroughTest extends DbTestCase
 
         $this->assertInstanceOf(HasManyRelation::class, $relation);
 
-        return $relation($record)->all;
+        return $relation($record)->records;
     }
 
     public function test_related_record_has_the_columns_of_its_parent(): void

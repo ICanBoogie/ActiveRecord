@@ -105,10 +105,9 @@ abstract readonly class HasRelation extends Relation
 
         $by_key = [];
 
-        /** @var ActiveRecord[] $related */
         $related = $this->resolve_related_model()
             ->where([ $this->foreign_key => array_keys($owners_by_key) ])
-            ->all;
+            ->records;
 
         foreach ($related as $related_record) {
             $key = $this->read_key($related_record, $this->foreign_key);

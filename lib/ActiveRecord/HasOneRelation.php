@@ -22,10 +22,7 @@ final readonly class HasOneRelation extends HasRelation
             return $loaded;
         }
 
-        /** @var ActiveRecord|false $one */
-        $one = $this->query($record)->one;
-
-        return $one ?: null;
+        return $this->query($record)->record;
     }
 
     /**

@@ -215,7 +215,7 @@ foreach ($alice->articles as $article) {
     echo "which has {$article->comments->count} comment(s).\n";
 }
 
-$latest_comments = $article->comments->order('-id')->take(5)->all;
+$latest_comments = $article->comments->order('-id')->take(5)->records;
 ```
 
 The association builder completes the relations declared by the attributes of the record. Defining a
@@ -374,8 +374,7 @@ more than once.
 Reading a relation of each record of a list runs a query per record, even though each record keeps
 the associate it loaded. For 100 comments, reading
 `$comment->user` runs 100 queries on top of the one that fetched the comments. To run one query
-instead, name the relations in `Query::includes()`, the records that `all()` fetches come with
-them loaded:
+instead, name the relations in `Query::includes()`, the fetched records come with them loaded:
 
 ```php
 <?php
@@ -388,8 +387,8 @@ foreach (Comment::query()->includes('user', 'article')->order('-id') as $comment
 ```
 
 The relations are loaded after the records are fetched, with one query per relation, whatever the
-number of records. That also is the case when iterating, once per batch, and with the `all`
-property. Comments of the same user share the same `User` instance.
+number of records. That is the case with `records` and `record`, with `all`, and when iterating,
+once per batch. Comments of the same user share the same `User` instance.
 
 - Belongs-to, has-one and has-many relations can be preloaded, the last two only when they aren't
   `through` a pivot. `includes()` throws a [RelationNotPreloadable][] exception for the other
@@ -403,7 +402,7 @@ property. Comments of the same user share the same `User` instance.
   [RecordNotFound][], as it does when it isn't preloaded.
 - Assigning another value to the foreign key invalidates what was loaded, the getter runs a query.
   A cloned record doesn't keep what was loaded either.
-- `one()`, `count()` and the other methods that don't fetch a list ignore the relations.
+- `one()`, `count()` and the other aggregates ignore the relations.
   `all()` throws a `LogicException` if they're included and the fetch mode doesn't create records,
   e.g. with `select()`, since there is no record to attach them to.
 
@@ -421,7 +420,7 @@ that is `through` a pivot, which can't be preloaded.
 
 namespace App;
 
-foreach (Article::query()->includes('comments')->all as $article) {
+foreach (Article::query()->includes('comments')->records as $article) {
     echo count($article->comments_loaded), " comments\n"; // no query
 }
 ```

@@ -202,8 +202,8 @@ final class HasManyRelationThroughTest extends DbTestCase
         $appointment->appointment_date = '2023-06-06';
         $appointment->save();
 
-        $this->assertEquals([ "Physician 1" ], array_column($patient_1->physicians->all, 'name'));
-        $this->assertEquals([ "Patient 1" ], array_column($physician_1->patients->all, 'name'));
+        $this->assertEquals([ "Physician 1" ], array_column($patient_1->physicians->records, 'name'));
+        $this->assertEquals([ "Patient 1" ], array_column($physician_1->patients->records, 'name'));
         $this->assertEquals($physician_1, $appointment->physician);
         $this->assertEquals($patient_1, $appointment->patient);
     }

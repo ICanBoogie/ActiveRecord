@@ -7,8 +7,8 @@ various calculations.
 
 Queries start from a model, with `$model->query()` or `$model->where()`, or from a record class,
 with `Article::query()` or `Article::where()`. Query methods return the query, so they can be
-chained. Records are retrieved with the `all`, `one`, `pairs`, or `rc` properties, or by iterating
-over the query. Casting a query to a string renders its SQL.
+chained. Records are retrieved with the `records` or `record` properties, or by iterating over the
+query, and rows with `all`, `one`, `pairs`, or `rc`. Casting a query to a string renders its SQL.
 
 The examples use the records of [Getting started](../GettingStarted.md): two articles, the first
 one by alice, online, with a comment by bob; the second one by bob, offline.
@@ -35,8 +35,8 @@ source of your inputs:
 
 namespace App;
 
-$articles = Article::where('is_online = ?', true)->all;
-$articles = Article::where('is_online = ? AND user_id = ?', true, 1)->all;
+$articles = Article::where('is_online = ?', true)->records;
+$articles = Article::where('is_online = ? AND user_id = ?', true, 1)->records;
 ```
 
 `and()` is an alias of `where()`, which reads better when you add conditions:
@@ -46,7 +46,7 @@ $articles = Article::where('is_online = ? AND user_id = ?', true, 1)->all;
 
 namespace App;
 
-$articles = Article::where('is_online = ?', true)->and('user_id = ?', 1)->all;
+$articles = Article::where('is_online = ?', true)->and('user_id = ?', 1)->records;
 ```
 
 
@@ -60,7 +60,7 @@ Conditions can also be specified as arrays, where _key_ is a column and _value_ 
 
 namespace App;
 
-$articles = Article::where([ 'is_online' => true, 'user_id' => 1 ])->all;
+$articles = Article::where([ 'is_online' => true, 'user_id' => 1 ])->records;
 ```
 
 An array of values makes a subset condition:
@@ -102,8 +102,8 @@ The `order()` method retrieves records in a specific order:
 
 namespace App;
 
-$articles = Article::query()->order('date')->all;
-$articles = Article::query()->order('date DESC, title')->all;
+$articles = Article::query()->order('date')->records;
+$articles = Article::query()->order('date DESC, title')->records;
 ```
 
 A column prefixed with a minus sign is sorted in descending order, `order('-date, title')` is the
@@ -117,7 +117,7 @@ On MySQL, records can also be ordered by the values of a column, using `FIELD()`
 
 namespace App;
 
-$articles = Article::where([ 'nid' => [ 1, 2 ] ])->order('nid', [ 2, 1 ])->all;
+$articles = Article::where([ 'nid' => [ 1, 2 ] ])->order('nid', [ 2, 1 ])->records;
 ```
 
 
@@ -155,7 +155,7 @@ method to specify the number of rows to take:
 
 namespace App;
 
-$articles = Article::query()->order('-date')->skip(10)->take(10)->all;
+$articles = Article::query()->order('-date')->skip(10)->take(10)->records;
 ```
 
 
@@ -179,7 +179,7 @@ namespace App;
 $articles = Article::query()
     ->join(record: Comment::class)
     ->where('comment.body LIKE ?', '%Great%')
-    ->all;
+    ->records;
 
 echo $articles[0]->user->username; // alice
 ```
@@ -277,7 +277,7 @@ namespace App;
 $articles = Article::query()
     ->join(expression: 'INNER JOIN {prefix}users AS author ON author.id = article.user_id')
     ->where('author.username = ?', "alice")
-    ->all;
+    ->records;
 ```
 
 
@@ -306,34 +306,56 @@ foreach (Article::where([ 'is_online' => true ])->batch_size(100) as $article) {
 
 
 
-### Retrieving the complete result set
+### Retrieving records
 
-The `all` property retrieves the complete result set as an array, and the `all()` method does the
-same with a specific fetch mode:
+The `records` property retrieves the matching records as a list, and the `record` property
+retrieves the first one, or `null` if there is none. The `records()` and `record()` methods do the
+same. Their types follow the record of the query, so that static analyzers know what you get.
 
 ```php
 <?php
 
 namespace App;
 
-$articles = Article::where([ 'is_online' => true ])->order('-date')->all;
+$articles = Article::where([ 'is_online' => true ])->records; // list<Article>
+$latest = Article::query()->order('-date')->record;           // ?Article
+```
+
+They throw `LogicException` if `select()` or `mode()` was used, since the query might not produce
+complete records. Use `all()` or `one()` then.
+
+
+
+### Retrieving the complete result set
+
+The `all` property retrieves the complete result set as an array, and the `all()` method does the
+same with a specific fetch mode. Use them for rows, the result of `select()` or of a fetch mode;
+`records` is preferred to retrieve records.
+
+```php
+<?php
+
+namespace App;
+
+$rows = Article::query()->select('nid, title')->all;
 $rows = Article::where([ 'is_online' => true ])->order('-date')->all(\PDO::FETCH_ASSOC);
+$titles = Article::query()->select('title')->all(\PDO::FETCH_COLUMN);
 ```
 
 
 
-### Retrieving a single record
+### Retrieving a single row
 
-The `one` property retrieves a single record, or `false` if there is none. The `one()` method does
-the same with a specific fetch mode. The number of records to retrieve is automatically limited to
-1.
+The `one` property retrieves the first row of the result set, or `false` if there is none, and the
+`one()` method does the same with a specific fetch mode. Use them for rows; `record` is preferred
+to retrieve a record. The number of rows to retrieve is automatically limited to 1.
 
 ```php
 <?php
 
 namespace App;
 
-$latest = Article::query()->order('-date')->one;
+$row = Article::query()->select('nid, title')->order('-date')->one;
 $row = Article::query()->order('-date')->one(\PDO::FETCH_ASSOC);
 ```
 
@@ -372,9 +394,9 @@ $title = Article::query()->select('title')->order('-views')->rc; // Hello world
 
 ## Preloading relations
 
-`includes()` names the relations to load on the records that `all()` fetches, with one query per
-relation instead of one query per record when the relation is read. It applies to the `all`
-property and to iteration too, once per batch. See
+`includes()` names the relations to load on the fetched records, with one query per relation
+instead of one query per record when the relation is read. It applies to `records` and `record`, to
+iteration, once per batch, and to `all` when it fetches records. See
 [Preloading relations](Relations.md#preloading-relations) for what can be preloaded.
 
 ```php
@@ -382,7 +404,7 @@ property and to iteration too, once per batch. See
 
 namespace App;
 
-$comments = Comment::query()->includes('user')->all;
+$comments = Comment::query()->includes('user')->records;
 ```
 
 
@@ -500,10 +522,10 @@ namespace App;
 
 $commented_by_bob = Comment::where([ 'user_id' => 2 ])->select('nid');
 
-$articles = Article::where([ 'nid' => $commented_by_bob ])->all;
+$articles = Article::where([ 'nid' => $commented_by_bob ])->records;
 
 // Or, as a string, with its arguments.
-$articles = Article::where("nid IN ($commented_by_bob)", $commented_by_bob->args)->all;
+$articles = Article::where("nid IN ($commented_by_bob)", $commented_by_bob->args)->records;
 ```
 
 

@@ -160,7 +160,7 @@ class Query implements IteratorAggregate
     private array $mode = [];
 
     /**
-     * The relations to preload on the records fetched by {@see all()}, by name.
+     * The relations to preload on the fetched records, by name.
      *
      * @var array<string, Relation>
      */
@@ -846,8 +846,9 @@ class Query implements IteratorAggregate
      * Preload relations on the records fetched by {@see all()}, with one query per relation,
      * instead of one query per record when the relation is read.
      *
-     * Only {@see all()} preloads, and what relies on it: the `$all` property, and iterating over
-     * the query (once per batch). {@see one()} and the aggregates ignore the relations.
+     * Only {@see all()} preloads, and what relies on it: {@see records()}, {@see record()}, the
+     * `$all`, `$records` and `$record` properties, and iterating over the query (once per batch).
+     * {@see one()} and the aggregates ignore the relations.
      *
      * ```php
      * foreach ($cars->query()->includes('brand') as $car) {
@@ -988,6 +989,59 @@ class Query implements IteratorAggregate
      */
     public array $all {
         get => $this->all();
+    }
+
+    /**
+     * Execute the query and return the records matching it.
+     *
+     * Unlike {@see all()}, which returns whatever the fetch mode produces, the result is typed.
+     * The relations of {@see includes()} are preloaded on the records.
+     *
+     * @return list<TRecord>
+     *
+     * @throws LogicException if {@see select()} or {@see mode()} was used, since the query might not
+     *     produce complete records.
+     */
+    public function records(): array
+    {
+        $this->select === null && !$this->mode
+            or throw new LogicException("Records can't be fetched with select() or mode(), use all() or one().");
+
+        /** @var list<TRecord> */
+        return $this->all();
+    }
+
+    /**
+     * @var list<TRecord>
+     *
+     * @see self::records()
+     */
+    public array $records {
+        get => $this->records();
+    }
+
+    /**
+     * Execute the query and return the first record matching it.
+     *
+     * The relations of {@see includes()} are preloaded on the record.
+     *
+     * @return TRecord|null `null` if no record matches the query.
+     *
+     * @throws LogicException if {@see select()} or {@see mode()} was used, since the query might not
+     *     produce complete records.
+     */
+    public function record(): ?ActiveRecord
+    {
+        return (clone $this)->take(1)->records()[0] ?? null;
+    }
+
+    /**
+     * @var TRecord|null
+     *
+     * @see self::record()
+     */
+    public ?ActiveRecord $record {
+        get => $this->record();
     }
 
     /**

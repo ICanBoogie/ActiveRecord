@@ -27,9 +27,13 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - Added `RelationCollection::columns_to()`, `RelationNotFound`, and `AmbiguousRelation`.
 - Added `RelationCollection::resolve()`, which finds a relation on a model or its parents, as the getter
   of a record does, and throws `RelationNotDefined` if there's none.
+- Added `Query::records()` and `Query::record()`, typed counterparts of `all()` and `one()`:
+  they return a list of records, and the first record or `null`. The `records` and `record`
+  properties are their aliases. They throw `LogicException` if `select()` or `mode()` was used.
 - Added `Query::includes()` to preload belongs-to, has-one and has-many relations, with one query
-  per relation, on the records fetched by `all()`, the `all` property, and iteration, e.g.
-  `Comment::query()->includes('user')`. `Relation::preload()` does it for records you already have.
+  per relation, on the records fetched by `all()`, `records()`, `record()`, their properties, and
+  iteration, e.g. `Comment::query()->includes('user')`. `Relation::preload()` does it for records
+  you already have.
   Relations that can't be preloaded, i.e. the ones through a pivot, throw `RelationNotPreloadable`.
 - A belongs-to getter keeps the record it loaded: reading `$comment->user` again runs no query and returns the same
   object. Assigning another value to the foreign key loads the new record on the next read.
@@ -65,6 +69,9 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 
 ### Backward Incompatible Changes
 
+- `Model::find_one()` and `find_many()`, and the relations, including their preloading, fetch with
+  `Query::$record` and `$records`, so they throw `LogicException` if a custom query class calls
+  `select()` or `mode()` on every query.
 - `Query::join(record:)` resolves the join from the relations between the models instead of guessing
   the key, and throws `RelationNotFound` or `AmbiguousRelation` (both `LogicException`) when no relation, or more than one, links them. `on` can
   be a column or an `ON` expression.

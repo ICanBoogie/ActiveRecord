@@ -248,7 +248,7 @@ final class QueryTest extends DbTestCase
         $article = $this->articles
             ->join(record: Comment::class)
             ->where([ 'nid' => 1 ])
-            ->one;
+            ->record;
 
         $this->assertInstanceOf(Article::class, $article);
         $this->assertEquals("TITLE 1", $article->title);

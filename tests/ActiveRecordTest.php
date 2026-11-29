@@ -377,15 +377,13 @@ final class ActiveRecordTest extends DbTestCase
 
         $this->assertSame($record, $record->save());
 
-        $found = $model->where([ 'a' => 1, 'b' => 2 ])->one;
-        assert($found instanceof Composite);
-        $this->assertSame('madonna', $found->name);
+        $found = $model->where([ 'a' => 1, 'b' => 2 ])->record;
+        $this->assertSame('madonna', $found?->name);
 
         $record->name = 'madonna 2';
         $this->assertSame($record, $record->save());
 
-        $found = $model->where([ 'a' => 1, 'b' => 2 ])->one;
-        assert($found instanceof Composite);
+        $found = $model->where([ 'a' => 1, 'b' => 2 ])->record;
         $this->assertSame('madonna 2', $found->name);
         $this->assertSame(1, $model->query()->count);
     }

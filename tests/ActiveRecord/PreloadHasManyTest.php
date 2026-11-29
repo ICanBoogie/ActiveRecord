@@ -104,7 +104,7 @@ final class PreloadHasManyTest extends DbTestCase
         $actual = $alice->appointments;
 
         $this->assertInstanceOf(Query::class, $actual);
-        $this->assertCount(2, $actual->all);
+        $this->assertCount(2, $actual->records);
     }
 
     public function test_the_loaded_getter_fetches_when_not_preloaded(): void
@@ -136,9 +136,7 @@ final class PreloadHasManyTest extends DbTestCase
         $queries = $this->count_queries(function () use (&$counts) {
             $counts = [];
 
-            foreach ($this->physicians->query()->includes('appointments')->all as $physician) {
-                assert($physician instanceof Physician);
-
+            foreach ($this->physicians->query()->includes('appointments')->records as $physician) {
                 $counts[] = count($physician->appointments_loaded);
             }
         });

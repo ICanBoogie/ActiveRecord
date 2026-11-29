@@ -18,8 +18,8 @@ start a [query](ActiveRecord/Query.md) on that model.
 namespace App;
 
 $model = Article::model();
-$latest = Article::query()->order('-date')->take(10)->all;
-$online = Article::where([ 'is_online' => true ])->all;
+$latest = Article::query()->order('-date')->take(10)->records;
+$online = Article::where([ 'is_online' => true ])->records;
 ```
 
 `find_one()` and `find_many()` retrieve records with their primary key. They throw a

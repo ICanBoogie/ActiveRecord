@@ -25,6 +25,9 @@ final class PostgreSQLTest extends DbTestCase
     private const string DEFAULT_USERNAME = 'postgres';
     private const string DEFAULT_PASSWORD = 'postgres';
 
+    /**
+     * @var Model<Sample>
+     */
     private Model $samples;
 
     protected function setUp(): void
@@ -80,7 +83,6 @@ final class PostgreSQLTest extends DbTestCase
         $sample->save();
 
         $reloaded = $this->samples->find_one($sample->id);
-        assert($reloaded instanceof Sample);
 
         $this->assertSame('one', $reloaded->name);
         $this->assertTrue($reloaded->active);
@@ -98,7 +100,6 @@ final class PostgreSQLTest extends DbTestCase
         $sample->save();
 
         $reloaded = $this->samples->find_one($sample->id);
-        assert($reloaded instanceof Sample);
 
         $this->assertFalse($reloaded->active);
         $this->assertIsBool($reloaded->active);
@@ -110,13 +111,11 @@ final class PostgreSQLTest extends DbTestCase
         $this->samples->save([ 'name' => 'on', 'active' => true, 'count' => 1 ]);
         $this->samples->save([ 'name' => 'off', 'active' => false, 'count' => 2 ]);
 
-        /** @var array<Sample> $active */
-        $active = $this->samples->where([ 'active' => true ])->all;
+        $active = $this->samples->where([ 'active' => true ])->records;
         $this->assertCount(1, $active);
         $this->assertSame('on', $active[0]->name);
 
-        /** @var array<Sample> $inactive */
-        $inactive = $this->samples->where([ 'active' => false ])->all;
+        $inactive = $this->samples->where([ 'active' => false ])->records;
         $this->assertCount(1, $inactive);
         $this->assertSame('off', $inactive[0]->name);
     }

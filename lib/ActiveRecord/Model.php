@@ -99,8 +99,7 @@ class Model extends Table
     {
         assert(is_string($this->primary));
 
-        /** @var TRecord|false $record */
-        $record = $this->where([ $this->primary => $key ])->one;
+        $record = $this->where([ $this->primary => $key ])->record;
 
         if (!$record) {
             throw new RecordNotFound(
@@ -130,7 +129,7 @@ class Model extends Table
 
             assert(is_string($primary));
 
-            $query_records = $this->where([ $primary => array_keys($missing) ])->all;
+            $query_records = $this->where([ $primary => array_keys($missing) ])->records;
 
             foreach ($query_records as $record) {
                 $key = $record->$primary;

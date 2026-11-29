@@ -27,4 +27,4 @@ $model = Article::model();
 $query = Article::query();
 $article = Article::find_one(1);
 $user = $alice;
-$comment = Comment::query()->one;
+$comment = Comment::query()->record;

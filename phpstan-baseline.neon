@@ -85,12 +85,6 @@ parameters:
 			path: tests/ActiveRecord/HasManyRelationTest.php
 
 		-
-			message: '#^Cannot access property \$body on mixed\.$#'
-			identifier: property.nonObject
-			count: 4
-			path: tests/ActiveRecord/HasManyRelationTest.php
-
-		-
 			message: '#^Property Test\\ICanBoogie\\ActiveRecord\\ModelTest\:\:\$articles with generic class ICanBoogie\\ActiveRecord\\Model does not specify its types\: TRecord$#'
 			identifier: missingType.generics
 			count: 1
@@ -101,12 +95,6 @@ parameters:
 			identifier: missingType.generics
 			count: 1
 			path: tests/ActiveRecord/ModelTest.php
-
-		-
-			message: '#^Property Test\\ICanBoogie\\ActiveRecord\\PostgreSQLTest\:\:\$samples with generic class ICanBoogie\\ActiveRecord\\Model does not specify its types\: TRecord$#'
-			identifier: missingType.generics
-			count: 1
-			path: tests/ActiveRecord/PostgreSQLTest.php
 
 		-
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertIsArray\(\) with array\<mixed\> will always evaluate to true\.$#'
@@ -235,7 +223,7 @@ parameters:
 			path: tests/Docs/prelude.php
 
 		-
-			message: '#^Cannot access property \$one on mixed\.$#'
+			message: '#^Cannot access property \$record on mixed\.$#'
 			identifier: property.nonObject
 			count: 1
 			path: tests/Docs/prelude.php

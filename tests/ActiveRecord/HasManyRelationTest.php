@@ -87,7 +87,7 @@ final class HasManyRelationTest extends DbTestCase
 
     public function test_association_auto(): void
     {
-        $comments = $this->articles->find_one(1)->comments->all();
+        $comments = $this->articles->find_one(1)->comments->records;
 
         $this->assertCount(4, $comments);
         $this->assertEquals("Comment 1", $comments[0]->body);
