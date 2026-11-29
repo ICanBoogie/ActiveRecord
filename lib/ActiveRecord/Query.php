@@ -1111,12 +1111,14 @@ class Query implements IteratorAggregate
     private function compute(string $method, ?string $column = null): string|array
     {
         $query = 'SELECT ';
+        $source = $this;
 
         if ($column) {
             if ($method == 'COUNT') {
                 $query .= $this->quote_identifier($column) . ", $method(" . $this->quote_identifier($column) . ")";
 
-                $this->group($column);
+                // The grouping is only for this computation, the query must remain reusable.
+                $source = (clone $this)->group($column);
             } else {
                 $query .= "$method(" . $this->quote_identifier($column) . ")";
             }
@@ -1124,7 +1126,7 @@ class Query implements IteratorAggregate
             $query .= $method . '(*)';
         }
 
-        $query .= ' AS count ' . $this->render_from() . $this->render_main();
+        $query .= ' AS count ' . $this->render_from() . $source->render_main();
         $statement = ($this->model)($query, $this->args);
 
         if ($method == 'COUNT' && $column) {

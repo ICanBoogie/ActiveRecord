@@ -184,6 +184,18 @@ final class QueryTest extends DbTestCase
         ], $query->conditions_args);
     }
 
+    public function test_count_column_leaves_query_unchanged(): void
+    {
+        $query = $this->articles;
+        $expected = (string)$query;
+
+        $query->count('rating');
+        $actual = (string)$query;
+
+        $this->assertSame($expected, $actual);
+        $this->assertSame(self::N, $query->count);
+    }
+
     public function test_join_with_expression(): void
     {
         $query = $this->updates->join(expression: "INNER JOIN madonna USING(madonna_id)");

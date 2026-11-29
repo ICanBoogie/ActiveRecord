@@ -138,6 +138,7 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - Remove dependency on icanboogie/common.
 - `ActiveRecord::save()` returns the record.
 - Fixed `ActiveRecord::delete()` for records with a multi-column primary key.
+- Fixed `Query::count($column)` leaving its `GROUP BY` clause on the query.
 - Fixed float values being truncated to integers when saved.
 - Fixed MySQL tables always being created with the `utf8_general_ci` collate, they now use the
   collate of the connection.
