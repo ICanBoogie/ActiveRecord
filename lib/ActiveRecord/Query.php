@@ -252,8 +252,10 @@ class Query implements IteratorAggregate
 
     /**
      * Render the main body of the query, without the `SELECT` and `FROM` clauses.
+     *
+     * @param bool $ordered Whether to render the `ORDER` clause.
      */
-    private function render_main(): string
+    private function render_main(bool $ordered = true): string
     {
         $query = '';
 
@@ -281,7 +283,7 @@ class Query implements IteratorAggregate
 
         $order = $this->order;
 
-        if ($order) {
+        if ($ordered && $order) {
             $query .= ' ' . $this->render_order($order);
         }
 
@@ -1085,7 +1087,7 @@ class Query implements IteratorAggregate
     /**
      * Returns the first column of the first row.
      */
-    public int|string|false|null $rc {
+    public int|float|string|false|null $rc {
         get => (clone $this)->take(1)->execute()->rc;
     }
 
@@ -1160,23 +1162,49 @@ class Query implements IteratorAggregate
     }
 
     /**
-     * Handle all the computations.
+     * Compute a value from a column.
      *
-     * @param non-empty-string $method
-     * @param non-empty-string|null $column
+     * @param 'AVG'|'MAX'|'MIN'|'SUM' $method
+     * @param non-empty-string $column
+     *
+     * @throws LogicException if the computation has no result, e.g. with {@see skip()}.
      */
-    private function compute(string $method, ?string $column = null): string
+    private function compute(string $method, string $column): int|float|string|null
     {
-        $expression = $column ? $this->quote_identifier($column) : '*';
-        $query = "SELECT $method($expression) AS count " . $this->render_from() . $this->render_main();
-        $statement = ($this->model)($query, $this->args);
+        // The order doesn't change the result, and PostgreSQL rejects it. With groups however, it
+        // decides which one comes first.
+        $query = "SELECT $method(" . $this->quote_identifier($column) . ") AS result "
+            . $this->render_from() . $this->render_main(ordered: $this->group !== null);
+        $result = ($this->model)($query, $this->args)->rc;
 
-        // @phpstan-ignore-next-line
-        return $statement->rc;
+        $result !== false
+            or throw new LogicException("The computation has no result, check skip() and group().");
+
+        return $result;
     }
 
     /**
-     * Count the records matching the query.
+     * Count the rows that the query returns.
+     */
+    private function count_rows(): int
+    {
+        $distinct = $this->select !== null && preg_match('/^\s*DISTINCT\b/i', $this->select);
+        // The order doesn't change the number of rows, and PostgreSQL rejects it.
+        $body = $this->render_from() . $this->render_main(ordered: false);
+
+        if ($this->group || $distinct || $this->skip || $this->take) {
+            // The rows of a grouped or distinct query depend on its `SELECT`. Otherwise it's
+            // replaced, because MySQL rejects a subquery with two columns of the same name.
+            $select = $this->group || $distinct ? $this->select ?? '1' : '1';
+            $body = "FROM (SELECT $select $body) AS counted";
+        }
+
+        return (int)($this->model)("SELECT COUNT(*) AS count $body", $this->args)->rc;
+    }
+
+    /**
+     * Count the rows that the query returns: the records matching it, or its groups, within the
+     * limits of {@see skip()} and {@see take()}.
      *
      * @param non-empty-string|null $column Deprecated, use {@see count_by_column()}.
      *
@@ -1195,12 +1223,11 @@ class Query implements IteratorAggregate
             return $this->count_by_column($column);
         }
 
-        // @phpstan-ignore return.type (PHP converts the numeric string, and throws if there's no row)
-        return $this->compute('COUNT');
+        return $this->count_rows();
     }
 
     /**
-     * The number of records matching the query.
+     * The number of rows that the query returns.
      *
      * @see self::count()
      */
@@ -1232,19 +1259,32 @@ class Query implements IteratorAggregate
      * Implement the 'AVG' computation.
      *
      * @param non-empty-string $column
+     *
+     * @return float|null `null` if no record has a value.
      */
-    public function average(string $column): int
+    public function average(string $column): ?float
     {
-        // @phpstan-ignore-next-line
-        return $this->compute('AVG', $column);
+        $average = $this->compute('AVG', $column);
+
+        if ($average === null) {
+            return null;
+        }
+
+        // MySQL and PostgreSQL return some averages as numeric strings.
+        assert(is_numeric($average));
+
+        return (float)$average;
     }
 
     /**
      * Implement the 'MIN' computation.
      *
      * @param non-empty-string $column
+     *
+     * @return int|float|string|null The value as returned by the database, `null` if no record has
+     *     a value.
      */
-    public function minimum(string $column): int|string
+    public function minimum(string $column): int|float|string|null
     {
         return $this->compute('MIN', $column);
     }
@@ -1253,8 +1293,11 @@ class Query implements IteratorAggregate
      * Implement the 'MAX' computation.
      *
      * @param non-empty-string $column
+     *
+     * @return int|float|string|null The value as returned by the database, `null` if no record has
+     *     a value.
      */
-    public function maximum(string $column): int|string
+    public function maximum(string $column): int|float|string|null
     {
         return $this->compute('MAX', $column);
     }
@@ -1263,11 +1306,17 @@ class Query implements IteratorAggregate
      * Implement the 'SUM' computation.
      *
      * @param non-empty-string $column
+     *
+     * @return int|float 0 if no record has a value.
      */
-    public function sum(string $column): int
+    public function sum(string $column): int|float
     {
-        // @phpstan-ignore-next-line
-        return $this->compute('SUM', $column);
+        $sum = $this->compute('SUM', $column) ?? 0;
+
+        assert(is_numeric($sum));
+
+        // MySQL and PostgreSQL return some sums as numeric strings, `+ 0` makes them numbers.
+        return $sum + 0;
     }
 
     /**

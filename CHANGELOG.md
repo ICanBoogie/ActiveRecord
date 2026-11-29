@@ -74,6 +74,11 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
   `Query::$record` and `$records`, so they throw `LogicException` if a custom query class calls
   `select()` or `mode()` on every query.
 - The `Query::$count` property is typed `int` instead of `int|array`.
+- `Query::count()` counts the rows that the query returns: the groups of `group()`, within the
+  limits of `skip()` and `take()`, and the distinct rows of a `SELECT DISTINCT`.
+- `Query::average()` returns `?float` instead of `int`, and `sum()` returns `int|float` instead of
+  `int`. `minimum()` and `maximum()` return `int|float|string|null` instead of `int|string`.
+- `Query::$rc` and `Statement::$rc` can be a `float`.
 - `Query::join(record:)` resolves the join from the relations between the models instead of guessing
   the key, and throws `RelationNotFound` or `AmbiguousRelation` (both `LogicException`) when no relation, or more than one, links them. `on` can
   be a column or an `ON` expression.
@@ -152,6 +157,11 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - Fixed `Query::count($column)` not quoting the column in its `GROUP BY` clause, which failed with
   reserved words.
 - Fixed `Query::count($column)` reporting 0 records without a value in the column.
+- Fixed `Query::count()` returning the count of the first group with `group()`, ignoring `take()`,
+  and failing with `skip()`.
+- Fixed `Query::count()` and the computations failing on PostgreSQL when the query is ordered.
+- Fixed `Query::average()`, `sum()`, `minimum()`, `maximum()`, and `$rc` truncating decimal values.
+- Fixed `Query::sum()`, `minimum()`, and `maximum()` failing when no record matches.
 - Fixed float values being truncated to integers when saved.
 - Fixed MySQL tables always being created with the `utf8_general_ci` collate, they now use the
   collate of the connection.

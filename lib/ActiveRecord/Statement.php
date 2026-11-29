@@ -127,7 +127,7 @@ final class Statement
      *
      * @see $rc
      */
-    public int|string|false|null $rc {
+    public int|float|string|false|null $rc {
         get {
             $rc = $this->pdo_statement->fetchColumn();
 

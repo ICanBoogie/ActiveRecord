@@ -467,6 +467,18 @@ echo Article::where([ 'is_online' => true ])->count;  // 1
 echo Article::query()->join(record: Comment::class)->count; // 1
 ```
 
+It's the number of rows that the query returns: with `group()`, the number of groups, and with
+`skip()` or `take()`, no more than what's left within these limits.
+
+```php
+<?php
+
+namespace App;
+
+echo Article::query()->group('user_id')->count;   // 2
+echo Article::query()->skip(1)->take(10)->count; // 1
+```
+
 The `count_by_column()` method returns an array with the number of records for each value of a
 column. The records without a value are counted under the empty string.
 
@@ -487,6 +499,14 @@ Passing a column to `count()` is deprecated.
 The `average()`, `minimum()`, `maximum()` and `sum()` methods compute, for a column, its average
 value, its minimum value, its maximum value, and its sum. They take the conditions of the query
 into account.
+
+- `average()` returns a `float`.
+- `sum()` returns an `int` or a `float`, and `0` if no record has a value.
+- `minimum()` and `maximum()` return the value as the database does, e.g. a `string` for a date.
+- `average()`, `minimum()` and `maximum()` return `null` if no record has a value.
+
+They don't compute over the groups of `group()`, nor within the limits of `take()`: with `group()`,
+the result is that of the first group, and `skip()` throws `LogicException`.
 
 ```php
 <?php
