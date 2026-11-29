@@ -65,6 +65,31 @@ final class DriverTest extends TestCase
         $driver->create_table($table_name, $schema);
     }
 
+    public function test_mysql_tables_use_the_collate_of_the_connection(): void
+    {
+        $connection = new class (
+            new ConnectionDefinition('primary', 'sqlite::memory:', charset_and_collate: 'utf8mb4/0900_as_ci'),
+        ) extends Connection {
+            public string $statement = '';
+
+            public function exec(string $statement): int
+            {
+                $this->statement = $statement;
+
+                return 1;
+            }
+        };
+        $schema = new SchemaBuilder()
+            ->add_serial('id', primary: true)
+            ->build();
+        $driver = new MySQLDriver(fn() => $connection);
+
+        $driver->create_table('menus', $schema);
+
+        $actual = $connection->statement;
+        $this->assertStringEndsWith(') COLLATE utf8mb4_0900_as_ci;', $actual);
+    }
+
     /**
      * @return array<array{ class-string<Driver>, string }>
      */

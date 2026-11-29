@@ -39,7 +39,8 @@ $config = new ConfigBuilder()
   the `dev` prefix, the table `nodes` is named `dev_nodes`.
 - `charset_and_collate`: The charset and the collate, separated by a slash. Defaults to
   `utf8/general_ci`, for the `utf8` charset and the `utf8_general_ci` collate. With MySQL, the
-  charset is set with `SET NAMES` when the connection is established.
+  charset is set with `SET NAMES` when the connection is established, and tables are created with
+  the collate.
 - `time_zone`: The time zone of the connection, as an offset such as `+02:00`. Defaults to
   `+00:00`. With MySQL, it is set when the connection is established.
 

@@ -18,6 +18,19 @@ final class TableRendererForMySQL extends TableRenderer
     use RenderCreateIndexForMySQL;
     use RenderTableConstraintsForMySQL;
 
+    /**
+     * @param string $table_name_prefix
+     *     The prefix defined by the connection, used to name the tables referenced by foreign keys.
+     * @param string $collate
+     *     The collate of the tables, which also determines their charset.
+     */
+    public function __construct(
+        string $table_name_prefix = '',
+        private readonly string $collate = 'utf8_general_ci',
+    ) {
+        parent::__construct($table_name_prefix);
+    }
+
     protected function render_column_defs(Schema $schema): array
     {
         $render = [];
@@ -82,7 +95,7 @@ final class TableRendererForMySQL extends TableRenderer
     protected function render_table_options(): array
     {
         $options = [];
-        $options[] = "COLLATE utf8_general_ci";
+        $options[] = "COLLATE $this->collate";
 
         return $options;
     }

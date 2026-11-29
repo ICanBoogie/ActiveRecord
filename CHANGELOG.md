@@ -139,6 +139,8 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - `ActiveRecord::save()` returns the record.
 - Fixed `ActiveRecord::delete()` for records with a multi-column primary key.
 - Fixed float values being truncated to integers when saved.
+- Fixed MySQL tables always being created with the `utf8_general_ci` collate, they now use the
+  collate of the connection.
 - Fixed updating a record spread over multiple tables with PostgreSQL.
 - Fixed PostgreSQL tables with unsigned integers, PostgreSQL has no `UNSIGNED`.
 - Fixed the primary key of a child table not having the signedness of its parent's primary key. With
