@@ -15,21 +15,6 @@ use InvalidArgumentException;
 readonly class Character extends Column
 {
     /**
-     * @param array{
-     *     size: positive-int,
-     *     fixed: bool,
-     *     null: bool,
-     *     default: ?string,
-     *     unique: bool,
-     *     collate: non-empty-string|null,
-     * } $an_array
-     */
-    public static function __set_state(array $an_array): self
-    {
-        return new self(...$an_array);
-    }
-
-    /**
      * @param positive-int $size
      *     Maximum number of characters or size.
      * @param bool $fixed

@@ -12,18 +12,6 @@ use LogicException;
 final readonly class Serial extends Integer
 {
     /**
-     * @param array{
-     *     size: self::SIZE_*,
-     * } $an_array
-     */
-    public static function __set_state(array $an_array): self
-    {
-        return new self(
-            $an_array['size'],
-        );
-    }
-
-    /**
      * @param self::SIZE_* $size
      *     Number of bytes used to store values, at least two.
      */

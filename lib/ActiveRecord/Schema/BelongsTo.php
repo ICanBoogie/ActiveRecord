@@ -13,30 +13,6 @@ use ICanBoogie\ActiveRecord\ConfigBuilder;
 final readonly class BelongsTo extends Integer
 {
     /**
-     * @param array{
-     *     associate: class-string<ActiveRecord>,
-     *     size: Integer::SIZE_*,
-     *     unsigned: bool,
-     *     null: bool,
-     *     unique: bool,
-     *     as: non-empty-string|null,
-     *     on_delete: OnDelete|null,
-     * } $an_array
-     */
-    public static function __set_state(array $an_array): self
-    {
-        return new self(
-            $an_array['associate'],
-            $an_array['size'],
-            $an_array['unsigned'],
-            $an_array['null'],
-            $an_array['unique'],
-            $an_array['as'],
-            $an_array['on_delete'],
-        );
-    }
-
-    /**
      * @param class-string<ActiveRecord> $associate
      *     The associate ActiveRecord class.
      * @param bool $unsigned

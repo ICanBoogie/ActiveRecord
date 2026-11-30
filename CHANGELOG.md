@@ -17,7 +17,10 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 ### New features
 
 - `ConfigBuilder` implements `ICanBoogie\Config\Builder`, so it can be used directly as a configuration builder.
-- Added `IntoColumn` to enable custom column types.
+- Custom column types: the columns, except `Serial` and `BelongsTo`, can be extended, e.g.
+  `class Uuid extends Character`. A custom column is rendered as the column it extends, and a cached
+  configuration restores its class. `Boolean`, `Text`, `Blob`, `Date`, `DateTime`, `Time`, and
+  `Timestamp` are no longer `final`.
 - Added support for PostgreSQL.
 - Added foreign key constraints, opt-in with `BelongsTo::$on_delete` and `OnDelete`, e.g.
   `#[BelongsTo(User::class, on_delete: OnDelete::Cascade)]`. `ConfigBuilder` resolves them into
@@ -146,6 +149,10 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - Removed `Integer::$serial` and the `serial` parameter of `Integer` and
   `SchemaBuilder::add_integer()`, which didn't auto-increment the column. Use `Serial` or
   `add_serial()`. Positional arguments after `unsigned` shift.
+- `Column::__set_state()` replaces the ones of the columns, and is `final`: a class that extends a
+  column can no longer declare it. The properties that such a class adds must be public.
+- Removed `IntoColumn`, which was only available on the 7.0 branch. A custom column extends the
+  column that `into_column()` returned, with the same arguments.
 - `Index::$columns` is required.
 - Reworded the messages of the exceptions of `ConfigBuilder`: class names, columns, and parameters
   are quoted with backticks. `ConfigBuilder::build()` also throws `InvalidConfig` when the record

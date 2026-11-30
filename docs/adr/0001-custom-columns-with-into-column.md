@@ -1,6 +1,6 @@
 # ADR 0001: Custom columns resolve through `IntoColumn`
 
-- Status: Accepted
+- Status: Superseded by [ADR 0003](0003-custom-columns-as-subclasses.md)
 - Date: 2026-10-06 (`ResolvesToColumn` added), 2026-10-16 (renamed `IntoColumn`)
 
 

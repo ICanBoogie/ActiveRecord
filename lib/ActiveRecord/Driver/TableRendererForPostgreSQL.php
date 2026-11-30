@@ -3,7 +3,6 @@
 namespace ICanBoogie\ActiveRecord\Driver;
 
 use ICanBoogie\ActiveRecord\Schema;
-use ICanBoogie\ActiveRecord\Schema\BelongsTo;
 use ICanBoogie\ActiveRecord\Schema\Binary;
 use ICanBoogie\ActiveRecord\Schema\Blob;
 use ICanBoogie\ActiveRecord\Schema\Column;
@@ -37,8 +36,9 @@ final class TableRendererForPostgreSQL extends TableRenderer
 
     protected function render_type_name(Column $column): string
     {
-        return match ($column::class) {
-            Serial::class => match ($column->size) {
+        return match (true) {
+            // Before `Integer`, which it extends.
+            $column instanceof Serial => match ($column->size) {
                 Integer::SIZE_SMALL => "SMALLSERIAL",
                 Integer::SIZE_REGULAR => "SERIAL",
                 Integer::SIZE_BIG => "BIGSERIAL",
@@ -46,7 +46,7 @@ final class TableRendererForPostgreSQL extends TableRenderer
                     "Serial size {$column->size} is not supported by PostgreSQL"
                 )
             },
-            BelongsTo::class, Integer::class => match ($column->size) {
+            $column instanceof Integer => match ($column->size) {
                 Integer::SIZE_SMALL => "SMALLINT",
                 Integer::SIZE_REGULAR => "INTEGER",
                 Integer::SIZE_BIG => "BIGINT",
@@ -56,17 +56,17 @@ final class TableRendererForPostgreSQL extends TableRenderer
             },
 
             // https://www.postgresql.org/docs/current/datatype-bit.html
-            Binary::class => $column->fixed
+            $column instanceof Binary => $column->fixed
                 ? "BIT($column->size)"
                 : "BIT VARYING($column->size)",
 
             // https://www.postgresql.org/docs/current/datatype-character.html
-            Text::class => "TEXT",
+            $column instanceof Text => "TEXT",
             // https://www.postgresql.org/docs/current/datatype-binary.html
-            Blob::class => "BYTEA",
+            $column instanceof Blob => "BYTEA",
 
             // https://www.postgresql.org/docs/current/datatype-datetime.html
-            DateTime::class => "TIMESTAMP",
+            $column instanceof DateTime => "TIMESTAMP",
 
             default => parent::render_type_name($column)
         };

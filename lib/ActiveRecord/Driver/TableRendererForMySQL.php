@@ -3,7 +3,6 @@
 namespace ICanBoogie\ActiveRecord\Driver;
 
 use ICanBoogie\ActiveRecord\Schema;
-use ICanBoogie\ActiveRecord\Schema\BelongsTo;
 use ICanBoogie\ActiveRecord\Schema\Column;
 use ICanBoogie\ActiveRecord\Schema\Integer;
 use ICanBoogie\ActiveRecord\Schema\Serial;
@@ -47,9 +46,9 @@ final class TableRendererForMySQL extends TableRenderer
 
     protected function render_type_name(Column $column): string
     {
-        return match ($column::class) {
+        return match (true) {
             // MySQL reads `INTEGER(n)` as a display width, only the name of the type sets its size.
-            Serial::class, BelongsTo::class, Integer::class => match ($column->size) {
+            $column instanceof Integer => match ($column->size) {
                 Integer::SIZE_TINY => "TINYINT",
                 Integer::SIZE_SMALL => "SMALLINT",
                 Integer::SIZE_MEDIUM => "MEDIUMINT",

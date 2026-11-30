@@ -30,26 +30,6 @@ readonly class Integer extends Column
     ];
 
     /**
-     * @param array{
-     *     size: self::SIZE_*,
-     *     unsigned: bool,
-     *     null: bool,
-     *     unique: bool,
-     *     default: int|string|null,
-     * } $an_array
-     */
-    public static function __set_state(array $an_array): self
-    {
-        return new self(
-            $an_array['size'],
-            $an_array['unsigned'],
-            $an_array['null'],
-            $an_array['unique'],
-            $an_array['default'],
-        );
-    }
-
-    /**
      * @param self::SIZE_* $size
      *     Number of bytes used to store values.
      * @param bool $unsigned

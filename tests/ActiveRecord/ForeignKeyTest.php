@@ -16,8 +16,12 @@ use Test\ICanBoogie\Acme\ForeignKey\Chicken;
 use Test\ICanBoogie\Acme\ForeignKey\Egg;
 use Test\ICanBoogie\Acme\ForeignKey\Loan;
 use Test\ICanBoogie\Acme\ForeignKey\Review;
+use Test\ICanBoogie\Acme\ForeignKey\Vintage;
+use Test\ICanBoogie\Acme\ForeignKey\Wine;
+use Test\ICanBoogie\Acme\Schema\VintageYear;
 use Test\ICanBoogie\DbTestCase;
 use Test\ICanBoogie\Fixtures;
+use Test\ICanBoogie\SetStateHelper;
 
 #[Group("db")]
 final class ForeignKeyTest extends DbTestCase
@@ -115,6 +119,28 @@ final class ForeignKeyTest extends DbTestCase
             [ Review::class => false, Loan::class => false, Book::class => false, Author::class => false ],
             $this->installer->is_installed()
         );
+    }
+
+    public function test_custom_primary_key_of_a_cached_config_can_be_referenced(): void
+    {
+        $config = SetStateHelper::export_import(
+            Fixtures::with_main_connection(new ConfigBuilder())
+                ->add_record(Wine::class)
+                ->add_record(Vintage::class)
+                ->build()
+        );
+
+        $models = new ModelRegistry(new ConnectionRegistry($config->connections), $config->models);
+        new ModelInstaller($models)->install();
+
+        $models->model_for_record(Vintage::class)->insert([ 'vintage_id' => 1982 ]);
+        $wines = $models->model_for_record(Wine::class);
+        $wine_id = $wines->save([ 'vintage_id' => 1982 ]);
+
+        $actual = $config->models[Vintage::class]->table->schema->columns['vintage_id'];
+
+        $this->assertInstanceOf(VintageYear::class, $actual);
+        $this->assertTrue($wines->query()->exists($wine_id));
     }
 
     public function test_install_fails_on_cycle(): void

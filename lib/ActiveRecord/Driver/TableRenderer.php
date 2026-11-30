@@ -103,34 +103,30 @@ abstract class TableRenderer
 
     protected function render_type_name(Column $column): string
     {
-        if ($column instanceof Schema\IntoColumn) {
-            $column = $column->into_column();
-        }
+        return match (true) {
+            $column instanceof Boolean => 'BOOLEAN',
 
-        return match ($column::class) {
-            Boolean::class => 'BOOLEAN',
-
-            Decimal::class => $column->approximate
+            $column instanceof Decimal => $column->approximate
                 ? "FLOAT($column->precision)"
                 : "DECIMAL($column->precision, $column->scale)",
 
-            Character::class => $column->fixed
+            $column instanceof Character => $column->fixed
                 ? "CHAR($column->size)"
                 : "VARCHAR($column->size)",
-            Binary::class => $column->fixed
+            $column instanceof Binary => $column->fixed
                 ? "BINARY($column->size)"
                 : "VARBINARY($column->size)",
-            Text::class => $column->size === Text::SIZE_REGULAR
+            $column instanceof Text => $column->size === Text::SIZE_REGULAR
                 ? "TEXT"
                 : "{$column->size}TEXT",
-            Blob::class => $column->size === Blob::SIZE_REGULAR
+            $column instanceof Blob => $column->size === Blob::SIZE_REGULAR
                 ? "BLOB"
                 : "{$column->size}BLOB",
 
-            DateTime::class => "DATETIME",
-            Timestamp::class => "TIMESTAMP",
-            Date::class => "DATE",
-            Time::class => "TIME",
+            $column instanceof DateTime => "DATETIME",
+            $column instanceof Timestamp => "TIMESTAMP",
+            $column instanceof Date => "DATE",
+            $column instanceof Time => "TIME",
 
             default => throw new RuntimeException("Don't know what to do with " . $column::class)
         };

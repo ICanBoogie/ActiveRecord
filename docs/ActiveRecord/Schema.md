@@ -173,9 +173,10 @@ the builder, use `add_index()`. An index can be unique, and can be named, for in
 
 ## Custom columns
 
-A custom column extends one of the column attributes and implements [IntoColumn][], to
-resolve into a basic column when the table is created. The following example defines a `Uuid`
-column, rendered as a fixed character column:
+A custom column extends one of the column attributes, and configures it in its constructor. The
+table is created as for the column it extends. All the columns can be extended, except [Serial][]
+and [BelongsTo][]. A column is a data object: the properties that a custom column adds must be
+public. The following example defines a `Uuid` column, stored as a fixed character column:
 
 ```php
 <?php
@@ -184,20 +185,13 @@ namespace App\Schema;
 
 use Attribute;
 use ICanBoogie\ActiveRecord\Schema\Character;
-use ICanBoogie\ActiveRecord\Schema\Column;
-use ICanBoogie\ActiveRecord\Schema\IntoColumn;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-readonly class Uuid extends Character implements IntoColumn
+final readonly class Uuid extends Character
 {
     public function __construct(bool $null = false, bool $unique = false)
     {
         parent::__construct(size: 36, fixed: true, null: $null, unique: $unique);
-    }
-
-    public function into_column(): Column
-    {
-        return new Character(size: $this->size, fixed: true, null: $this->null, unique: $this->unique);
     }
 }
 ```
@@ -215,7 +209,6 @@ readonly class Uuid extends Character implements IntoColumn
 [Id]:               ../../lib/ActiveRecord/Schema/Id.php
 [Index]:            ../../lib/ActiveRecord/Schema/Index.php
 [Integer]:          ../../lib/ActiveRecord/Schema/Integer.php
-[IntoColumn]: ../../lib/ActiveRecord/Schema/IntoColumn.php
 [SchemaBuilder]:    ../../lib/ActiveRecord/SchemaBuilder.php
 [InvalidSchema]:    ../../lib/ActiveRecord/Schema/InvalidSchema.php
 [InvalidConfig]:    ../../lib/ActiveRecord/Config/InvalidConfig.php

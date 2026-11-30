@@ -51,8 +51,9 @@ instead.
 - [Exceptions](docs/ActiveRecord/Exception.md)
 - [Database engines](docs/Engines.md)
 - Architecture decision records:
-  [custom columns with `IntoColumn`](docs/adr/0001-custom-columns-with-into-column.md),
-  [eager loading with `includes()`](docs/adr/0002-eager-loading-with-includes.md)
+  [custom columns with `IntoColumn`](docs/adr/0001-custom-columns-with-into-column.md) (superseded),
+  [eager loading with `includes()`](docs/adr/0002-eager-loading-with-includes.md),
+  [custom columns as subclasses](docs/adr/0003-custom-columns-as-subclasses.md)
 
 See [CHANGELOG](CHANGELOG.md) for the changes between versions, and how to upgrade.
 

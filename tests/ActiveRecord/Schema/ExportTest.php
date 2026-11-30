@@ -20,6 +20,8 @@ use ICanBoogie\ActiveRecord\Schema\Timestamp;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Test\ICanBoogie\Acme\Location;
+use Test\ICanBoogie\Acme\Schema\Uuid;
+use Test\ICanBoogie\Acme\Schema\VintageYear;
 use Test\ICanBoogie\SetStateHelper;
 
 /**
@@ -90,6 +92,9 @@ final class ExportTest extends TestCase
 
         yield 'time' => [ new Time(null: true, default: "13:50:37", unique: true) ];
         yield 'timestamp' => [ new Timestamp(null: true, default: "1977-06-06 13:50:37", unique: true) ];
+
+        yield 'custom column' => [ new Uuid(null: true, unique: true) ];
+        yield 'custom column with a property of its own' => [ new VintageYear(earliest: 1945) ];
 
         yield 'belongs to' => [
             new BelongsTo(

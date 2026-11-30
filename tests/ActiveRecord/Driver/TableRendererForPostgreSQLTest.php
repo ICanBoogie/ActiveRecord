@@ -261,6 +261,44 @@ final class TableRendererForPostgreSQLTest extends TestCase
                 SQL,
             ],
 
+            'Custom columns are rendered as the columns they extend' => [
+                new Schema(
+                    columns: [
+                        'id' => new Serial(),
+                        'year' => new readonly class (Integer::SIZE_SMALL, true, default: 1977) extends Integer {},
+                        'enabled' => new readonly class (default: true) extends Boolean {},
+                        'price' => new readonly class (6, 2) extends Decimal {},
+                        'title' => new readonly class (80, null: true, collate: 'ucs_basic') extends Character {},
+                        'hash' => new readonly class (16, fixed: true) extends Binary {},
+                        'body' => new readonly class (Text::SIZE_LONG) extends Text {},
+                        'data' => new readonly class () extends Blob {},
+                        'created_at' => new readonly class (default: 'CURRENT_TIMESTAMP') extends DateTime {},
+                        'updated_at' => new readonly class () extends Timestamp {},
+                        'born_on' => new readonly class () extends Date {},
+                        'opens_at' => new readonly class () extends Time {},
+                    ],
+                    primary: 'id',
+                ),
+                <<<SQL
+                CREATE TABLE tblSample (
+                id SERIAL NOT NULL,
+                year SMALLINT NOT NULL DEFAULT 1977,
+                enabled BOOLEAN NOT NULL DEFAULT TRUE,
+                price DECIMAL(6, 2) NOT NULL,
+                title VARCHAR(80) NULL COLLATE ucs_basic,
+                hash BIT(16) NOT NULL,
+                body TEXT NOT NULL,
+                data BYTEA NOT NULL,
+                created_at TIMESTAMP NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+                updated_at TIMESTAMP NOT NULL,
+                born_on DATE NOT NULL,
+                opens_at TIME NOT NULL,
+
+                PRIMARY KEY (id)
+                );
+                SQL,
+            ],
+
             'Default values' => [
                 new Schema(
                     columns: [

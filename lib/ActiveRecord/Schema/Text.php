@@ -5,7 +5,7 @@ namespace ICanBoogie\ActiveRecord\Schema;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-final readonly class Text extends Column
+readonly class Text extends Column
 {
     /**
      * A `TEXT`` with a maximum length of 255 characters.
@@ -26,26 +26,6 @@ final readonly class Text extends Column
      * A `TEXT`` with a maximum length of 4294967295 characters.
      */
     public const SIZE_LONG = 'LONG';
-
-    /**
-     * @param array{
-     *     size: self::SIZE_*,
-     *     null: bool,
-     *     default: ?string,
-     *     unique: bool,
-     *     collate: non-empty-string|null,
-     * } $an_array
-     */
-    public static function __set_state(array $an_array): self
-    {
-        return new self(
-            $an_array['size'],
-            $an_array['null'],
-            $an_array['default'],
-            $an_array['unique'],
-            $an_array['collate'],
-        );
-    }
 
     /**
      * @param self::SIZE_* $size

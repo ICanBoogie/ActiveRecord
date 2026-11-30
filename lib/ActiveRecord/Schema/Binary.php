@@ -16,26 +16,6 @@ use LogicException;
 readonly class Binary extends Column
 {
     /**
-     * @param array{
-     *     size: positive-int,
-     *     fixed: bool,
-     *     null: bool,
-     *     default: ?string,
-     *     unique: bool,
-     * } $an_array
-     */
-    public static function __set_state(array $an_array): self
-    {
-        return new self(
-            $an_array['size'],
-            $an_array['fixed'],
-            $an_array['null'],
-            $an_array['default'],
-            $an_array['unique'],
-        );
-    }
-
-    /**
      * @param positive-int $size
      *     Maximum number of characters or size.
      * @param bool $fixed

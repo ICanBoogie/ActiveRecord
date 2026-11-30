@@ -302,6 +302,42 @@ final class TableRendererForSQLiteTest extends TestCase
                 SQL,
             ],
 
+            'Custom columns are rendered as the columns they extend' => [
+                new Schema(
+                    columns: [
+                        'id' => new Serial(),
+                        'year' => new readonly class (Integer::SIZE_SMALL, true, default: 1977) extends Integer {},
+                        'enabled' => new readonly class (default: true) extends Boolean {},
+                        'price' => new readonly class (6, 2) extends Decimal {},
+                        'title' => new readonly class (80, null: true, collate: 'NOCASE') extends Character {},
+                        'hash' => new readonly class (16, fixed: true) extends Binary {},
+                        'body' => new readonly class (Text::SIZE_LONG) extends Text {},
+                        'data' => new readonly class () extends Blob {},
+                        'created_at' => new readonly class (default: 'CURRENT_TIMESTAMP') extends DateTime {},
+                        'updated_at' => new readonly class () extends Timestamp {},
+                        'born_on' => new readonly class () extends Date {},
+                        'opens_at' => new readonly class () extends Time {},
+                    ],
+                    primary: 'id',
+                ),
+                <<<SQL
+                CREATE TABLE tblSample (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                year INTEGER(2) NOT NULL DEFAULT 1977,
+                enabled BOOLEAN NOT NULL DEFAULT TRUE,
+                price DECIMAL(6, 2) NOT NULL,
+                title VARCHAR(80) NULL COLLATE NOCASE,
+                hash BINARY(16) NOT NULL,
+                body LONGTEXT NOT NULL,
+                data BLOB NOT NULL,
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP NOT NULL,
+                born_on DATE NOT NULL,
+                opens_at TIME NOT NULL
+                );
+                SQL,
+            ],
+
             'Default values' => [
                 new Schema(
                     columns: [

@@ -59,9 +59,10 @@ final class TableRendererForSQLite extends TableRenderer
 
     protected function render_type_name(Column $column): string
     {
-        return match ($column::class) {
-            Serial::class, BelongsTo::class => "INTEGER", // SQLite doesn't like sizes on SERIAL
-            Integer::class => "INTEGER($column->size)",
+        return match (true) {
+            // Before `Integer`, which they extend. SQLite doesn't like sizes on SERIAL.
+            $column instanceof Serial, $column instanceof BelongsTo => "INTEGER",
+            $column instanceof Integer => "INTEGER($column->size)",
 
             default => parent::render_type_name($column)
         };

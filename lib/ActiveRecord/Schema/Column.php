@@ -2,11 +2,34 @@
 
 namespace ICanBoogie\ActiveRecord\Schema;
 
+use ReflectionClass;
+
 /**
  * Base for columns.
+ *
+ * A column instance is a data object, its properties are public. A custom column extends one of the
+ * columns, such as {@see Character}, and configures it.
  */
 abstract readonly class Column implements SchemaAttribute
 {
+    /**
+     * Restores a column exported with `var_export()`, which is how configs are cached.
+     *
+     * The constructor is not called, because its parameters are specific to each column class.
+     *
+     * @param array<string, mixed> $an_array
+     */
+    final public static function __set_state(array $an_array): static
+    {
+        $column = new ReflectionClass(static::class)->newInstanceWithoutConstructor();
+
+        foreach ($an_array as $property => $value) {
+            $column->$property = $value;
+        }
+
+        return $column;
+    }
+
     /**
      * @param bool $null
      *     Whether values can be nullable.
