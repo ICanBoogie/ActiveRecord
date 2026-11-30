@@ -175,6 +175,15 @@ class Table
     }
 
     /**
+     * Renders the statements that {@see install()} executes to create the table, without executing
+     * them.
+     */
+    public function render_create_table(): string
+    {
+        return $this->connection->driver->render_create_table($this->name, $this->schema);
+    }
+
+    /**
      * Drops table.
      *
      * @throws Throwable if uninstall fails.

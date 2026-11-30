@@ -54,6 +54,35 @@ A `LogicException` is thrown if the dependencies of the models form a cycle.
 
 
 
+## Rendering the SQL
+
+To write a migration, or to review what an installation would do, you can get the statements that
+create the tables without executing them. `render_create_table()` renders those of a model, and
+`ModelInstaller::render_create_tables()` those of all the models, by record class and in install
+order.
+
+```php
+<?php
+
+namespace App;
+
+use ICanBoogie\ActiveRecord\ModelInstaller;
+
+/* @var $models \ICanBoogie\ActiveRecord\ModelRegistry */
+
+echo Comment::model()->render_create_table() . "\n\n";
+
+foreach (new ModelInstaller($models)->render_create_tables() as $activerecord_class => $sql) {
+    echo "-- $activerecord_class\n$sql\n\n";
+}
+```
+
+The statements are rendered for the engine of the model's connection, which is established to do
+so. They are rendered whether the table exists or not: they create it, they don't update an existing
+one. What a custom `install()` method does besides creating the table isn't included.
+
+
+
 ## Following the installation
 
 `install()` throws the first failure. To follow the installation, or to keep going when a model

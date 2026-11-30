@@ -34,6 +34,13 @@ interface Driver
     public function create_table(string $table_name, Schema $schema): void;
 
     /**
+     * Renders the statements that {@see create_table()} executes, without executing them.
+     *
+     * @param string $table_name The name of the table, including the prefix of the connection.
+     */
+    public function render_create_table(string $table_name, Schema $schema): string;
+
+    /**
      * Checks if a specified table exists in the database.
      *
      * @param string $table_name The unprefixed name of the table.

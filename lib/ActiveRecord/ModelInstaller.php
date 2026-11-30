@@ -115,6 +115,29 @@ final readonly class ModelInstaller
     }
 
     /**
+     * Renders the statements that create the tables of the models, whether they are installed or
+     * not. Nothing is executed.
+     *
+     * @return array<class-string<ActiveRecord>, string>
+     *     An array of key/value pairs where _key_ is a record class and _value_ the statements that
+     *     create its table, in install order.
+     *
+     * @throws LogicException if dependencies form a cycle.
+     */
+    public function render_create_tables(): array
+    {
+        [ $accessors ] = $this->resolve_install_order();
+
+        $rc = [];
+
+        foreach ($accessors as $activerecord_class => $accessor) {
+            $rc[$activerecord_class] = $accessor->get()->render_create_table();
+        }
+
+        return $rc;
+    }
+
+    /**
      * Returns the model accessors ordered so that the models come after their dependencies, along
      * with these dependencies.
      *

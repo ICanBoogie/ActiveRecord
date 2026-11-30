@@ -31,12 +31,6 @@ parameters:
 			path: tests/ActiveRecord/DriverTest.php
 
 		-
-			message: '#^Method ICanBoogie\\ActiveRecord\\Connection@anonymous/tests/ActiveRecord/DriverTest\.php\:30\:\:exec\(\) never returns false so it can be removed from the return type\.$#'
-			identifier: return.unusedType
-			count: 1
-			path: tests/ActiveRecord/DriverTest.php
-
-		-
 			message: '#^Method Test\\ICanBoogie\\ActiveRecord\\DriverTest\:\:provide_expected\(\) should return array\<array\{class\-string\<Test\\ICanBoogie\\Acme\\Driver\>, string\}\> but returns array\{array\{''ICanBoogie\\\\ActiveRecord\\\\Driver\\\\MySQLDriver'', ''CREATE TABLE menus …''\}, array\{''ICanBoogie\\\\ActiveRecord\\\\Driver\\\\SQLiteDriver'', ''CREATE TABLE menus …''\}, array\{''ICanBoogie\\\\ActiveRecord\\\\Driver\\\\PostgreSQLDriver'', ''CREATE TABLE menus …''\}\}\.$#'
 			identifier: return.type
 			count: 1

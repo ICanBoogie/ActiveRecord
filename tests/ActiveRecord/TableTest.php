@@ -140,6 +140,20 @@ final class TableTest extends DbTestCase
         $this->assertEquals($this->animals, $this->dogs->parent);
     }
 
+    public function test_render_create_table(): void
+    {
+        $this->key_only->drop();
+
+        $actual = $this->key_only->render_create_table();
+
+        $this->assertStringStartsWith('CREATE TABLE prefix_key_only (', $actual);
+        $this->assertFalse($this->key_only->is_installed());
+
+        $this->connection->exec($actual);
+
+        $this->assertTrue($this->key_only->is_installed());
+    }
+
     public function test_get_update_join(): void
     {
         $table = $this->dogs;

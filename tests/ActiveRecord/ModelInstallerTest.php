@@ -21,6 +21,8 @@ use Test\ICanBoogie\DbTestCase;
 use Test\ICanBoogie\Fixtures;
 use Test\ICanBoogie\RecordingInstallProgress;
 
+use function array_keys;
+
 #[Group("db")]
 final class ModelInstallerTest extends DbTestCase
 {
@@ -68,6 +70,30 @@ final class ModelInstallerTest extends DbTestCase
         ], $this->sut->is_installed());
 
         $this->sut->uninstall(); // uninstalling twice shouldn't raise any alarm
+    }
+
+    public function test_render_create_tables_follows_the_install_order(): void
+    {
+        $installer = new ModelInstaller(self::models(fn(ConfigBuilder $config) => $config
+            ->add_record(Article::class)
+            ->add_record(Node::class)));
+
+        $actual = $installer->render_create_tables();
+
+        $this->assertSame([ Node::class, Article::class ], array_keys($actual));
+        $this->assertStringStartsWith('CREATE TABLE nodes (', $actual[Node::class]);
+        $this->assertStringStartsWith('CREATE TABLE articles (', $actual[Article::class]);
+        $this->assertSame([ Article::class => false, Node::class => false ], $installer->is_installed());
+    }
+
+    public function test_render_create_tables_includes_installed_models(): void
+    {
+        $expected = $this->sut->render_create_tables();
+        $this->sut->install();
+
+        $actual = $this->sut->render_create_tables();
+
+        $this->assertSame($expected, $actual);
     }
 
     public function test_install_reports_progress(): void

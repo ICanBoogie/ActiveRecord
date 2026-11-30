@@ -79,7 +79,7 @@ abstract class BasicDriver implements Driver
     }
 
     /**
-     * Renders the statement to create the specified table.
+     * @inheritDoc
      */
-    abstract protected function render_create_table(string $table_name, Schema $schema): string;
+    abstract public function render_create_table(string $table_name, Schema $schema): string;
 }

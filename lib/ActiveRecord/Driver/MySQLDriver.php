@@ -14,7 +14,7 @@ final class MySQLDriver extends BasicDriver
     /**
      * @inheritDoc
      */
-    protected function render_create_table(string $table_name, Schema $schema): string
+    public function render_create_table(string $table_name, Schema $schema): string
     {
         return new TableRendererForMySQL($this->connection->table_name_prefix, $this->connection->collate)
             ->render($schema, $table_name);

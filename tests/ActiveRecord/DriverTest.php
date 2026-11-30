@@ -4,11 +4,14 @@ namespace Test\ICanBoogie\ActiveRecord;
 
 use ICanBoogie\ActiveRecord\Config\ConnectionDefinition;
 use ICanBoogie\ActiveRecord\Connection;
+use ICanBoogie\ActiveRecord\Driver\BasicDriver;
 use ICanBoogie\ActiveRecord\Driver\MySQLDriver;
 use ICanBoogie\ActiveRecord\Driver\PostgreSQLDriver;
 use ICanBoogie\ActiveRecord\Driver\SQLiteDriver;
+use ICanBoogie\ActiveRecord\Schema;
 use ICanBoogie\ActiveRecord\Schema\DateTime;
 use ICanBoogie\ActiveRecord\SchemaBuilder;
+use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Test\ICanBoogie\Acme\Driver;
@@ -40,7 +43,7 @@ final class DriverTest extends TestCase
                 parent::__construct($definition);
             }
 
-            public function exec(string $statement): bool|int
+            public function exec(string $statement): int
             {
                 $this->test->assertEquals($this->expected, $statement);
 
@@ -48,21 +51,34 @@ final class DriverTest extends TestCase
             }
         };
 
-        $schema = new SchemaBuilder()
-            ->add_serial('id')
-            ->add_character('uuid', size: 36, fixed: true, unique: true)
-            ->add_character('country', size: 2, fixed: true)
-            ->add_character('week', size: 8, fixed: true)
-            ->add_character('product')
-            ->add_character('name')
-            ->add_timestamp('created_at', default: DateTime::CURRENT_TIMESTAMP)
-            ->add_index([ 'country', 'week', 'product' ], unique: true)
-            ->add_index('week', name: 'my_week_index')
-            ->build();
+        $schema = self::menus_schema();
 
         $table_name = "menus";
         $driver = new $driver_class(fn() => $connection);
         $driver->create_table($table_name, $schema);
+    }
+
+    /**
+     * @param class-string<BasicDriver> $driver_class
+     */
+    #[DataProvider('provide_expected')]
+    public function test_render_create_table_does_not_execute_anything(
+        string $driver_class,
+        string $expected,
+    ): void {
+        $connection = new class (
+            new ConnectionDefinition('primary', 'sqlite::memory:'),
+        ) extends Connection {
+            public function exec(string $statement): never
+            {
+                throw new LogicException("Nothing should be executed");
+            }
+        };
+        $driver = new $driver_class(fn() => $connection);
+
+        $actual = $driver->render_create_table('menus', self::menus_schema());
+
+        $this->assertSame($expected, $actual);
     }
 
     public function test_mysql_tables_use_the_collate_of_the_connection(): void
@@ -88,6 +104,21 @@ final class DriverTest extends TestCase
 
         $actual = $connection->statement;
         $this->assertStringEndsWith(') COLLATE utf8mb4_0900_as_ci;', $actual);
+    }
+
+    private static function menus_schema(): Schema
+    {
+        return new SchemaBuilder()
+            ->add_serial('id')
+            ->add_character('uuid', size: 36, fixed: true, unique: true)
+            ->add_character('country', size: 2, fixed: true)
+            ->add_character('week', size: 8, fixed: true)
+            ->add_character('product')
+            ->add_character('name')
+            ->add_timestamp('created_at', default: DateTime::CURRENT_TIMESTAMP)
+            ->add_index([ 'country', 'week', 'product' ], unique: true)
+            ->add_index('week', name: 'my_week_index')
+            ->build();
     }
 
     /**

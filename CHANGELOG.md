@@ -67,9 +67,13 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
   installed, installing, installed, failed, or skipped because a model it depends on failed. By
   default, the first failure is thrown. Models are installed after their parent too, not only after
   the tables referenced by their foreign keys.
+- Added `Table::render_create_table()` and `ModelInstaller::render_create_tables()`, which return the
+  SQL that creates the tables, without executing it.
 
 ### Backward Incompatible Changes
 
+- `Driver` declares `render_create_table()`. `BasicDriver::render_create_table()` is public instead of
+  protected.
 - `Model::find_one()` and `find_many()`, and the relations, including their preloading, fetch with
   `Query::$record` and `$records`, so they throw `LogicException` if a custom query class calls
   `select()` or `mode()` on every query.
