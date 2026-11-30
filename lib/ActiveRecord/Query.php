@@ -1426,16 +1426,18 @@ class Query implements IteratorAggregate
     }
 
     /**
-     * Return an iterator for the query.
+     * Return an iterator for the query, which fetches the rows in batches, within the limits of
+     * {@see skip()} and {@see take()}.
      */
     public function getIterator(): Traversable
     {
         $skip = $this->skip;
-        $take = $this->batch_size;
-        $query = (clone $this)->take($take);
+        $remaining = $this->take;
+        $query = clone $this;
 
-        do {
-            $all = $query->all();
+        while ($remaining !== 0) {
+            $take = $remaining === null ? $this->batch_size : min($this->batch_size, $remaining);
+            $all = $query->take($take)->all();
 
             foreach ($all as $one) {
                 // @phpstan-ignore-next-line
@@ -1446,8 +1448,12 @@ class Query implements IteratorAggregate
                 return;
             }
 
+            if ($remaining !== null) {
+                $remaining -= $take;
+            }
+
             $skip += $take;
             $query->skip($skip);
-        } while (true);
+        }
     }
 }

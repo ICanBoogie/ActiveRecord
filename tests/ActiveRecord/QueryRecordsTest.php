@@ -100,6 +100,55 @@ final class QueryRecordsTest extends DbTestCase
         $this->assertSame(3, $actual);
     }
 
+    /**
+     * @param Closure(Query<Car>): Query<Car> $prepare
+     * @param string[] $expected
+     */
+    #[DataProvider('provide_limits_to_iterate_within')]
+    public function test_iteration_stays_within_the_limits(Closure $prepare, array $expected): void
+    {
+        $query = $prepare($this->cars->query()->order('car_id'));
+        $actual = [];
+
+        foreach ($query as $car) {
+            $actual[] = $car->name;
+        }
+
+        $this->assertSame($expected, $actual);
+    }
+
+    /**
+     * @return array<string, array{ Closure(Query<Car>): Query<Car>, string[] }>
+     */
+    public static function provide_limits_to_iterate_within(): array
+    {
+        return [
+            "take()" => [ fn(Query $q) => $q->take(2), [ "Car 1", "Car 2" ] ],
+            "take(0)" => [ fn(Query $q) => $q->take(0), [] ],
+            "take() of more than a batch" => [
+                fn(Query $q) => $q->batch_size(2)->take(3),
+                [ "Car 1", "Car 2", "Car 3" ],
+            ],
+            "take() of a batch" => [ fn(Query $q) => $q->batch_size(2)->take(2), [ "Car 1", "Car 2" ] ],
+            "take() across batches" => [ fn(Query $q) => $q->batch_size(1)->take(2), [ "Car 1", "Car 2" ] ],
+            "take() of more than there is" => [
+                fn(Query $q) => $q->batch_size(2)->take(10),
+                [ "Car 1", "Car 2", "Car 3" ],
+            ],
+            "skip() and take()" => [ fn(Query $q) => $q->batch_size(1)->skip(1)->take(1), [ "Car 2" ] ],
+        ];
+    }
+
+    public function test_iteration_leaves_the_query_unchanged(): void
+    {
+        $query = $this->cars->query()->batch_size(1)->take(2);
+
+        iterator_to_array($query);
+        $actual = $query->records();
+
+        $this->assertCount(2, $actual);
+    }
+
     public function test_record_returns_the_first_matching_record(): void
     {
         $actual = $this->cars->query()->order('-car_id')->record();

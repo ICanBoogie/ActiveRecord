@@ -294,7 +294,8 @@ records using their primary key. The following methods and properties retrieve t
 ### Retrieving data by iteration
 
 Queries are traversable, it's the easiest way to retrieve the rows of a result set. The rows are
-fetched in batches of 1000, use `batch_size()` to change the size of the batches.
+fetched in batches of 1000, use `batch_size()` to change the size of the batches. The iteration
+stays within the limits of `skip()` and `take()`.
 
 ```php
 <?php
