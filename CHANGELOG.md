@@ -34,6 +34,8 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
   they return a list of records, and the first record or `null`. The `records` and `record`
   properties are their aliases. They throw `LogicException` if `select()` or `mode()` was used.
 - Added `Query::count_by_column()`, which returns the number of records for each value of a column.
+- Added `Statement::$affected_rows`, the number of rows affected by a statement, e.g.
+  `Comment::where([ 'user_id' => 2 ])->delete()->affected_rows`.
 - Added `Query::includes()` to preload belongs-to, has-one and has-many relations, with one query
   per relation, on the records fetched by `all()`, `records()`, `record()`, their properties, and
   iteration, e.g. `Comment::query()->includes('user')`. `Relation::preload()` does it for records

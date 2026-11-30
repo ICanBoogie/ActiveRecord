@@ -96,6 +96,18 @@ final class Statement
     }
 
     /**
+     * The number of rows affected by an `INSERT`, `UPDATE`, or `DELETE` statement. For an
+     * `UPDATE`, MySQL only counts the rows whose values changed.
+     *
+     * The value is meaningless for a `SELECT` statement, it depends on the engine.
+     *
+     * @see PDOStatement::rowCount()
+     */
+    public int $affected_rows {
+        get => $this->pdo_statement->rowCount();
+    }
+
+    /**
      * Fetches the first row of the result set and closes the cursor.
      *
      * @see PDOStatement::fetch()

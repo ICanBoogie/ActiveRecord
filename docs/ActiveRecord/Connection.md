@@ -74,7 +74,9 @@ A [StatementNotValid][] exception is thrown when a statement can't be prepared o
 
 A statement provides the following properties to fetch its result: `all` for all the rows, `one`
 for the first row, `rc` for the first column of the first row, and `pairs` for key/value pairs
-made of the first two columns. The `all()` and `one()` methods take a fetch mode.
+made of the first two columns. The `all()` and `one()` methods take a fetch mode. The
+`affected_rows` property is the number of rows affected by an `INSERT`, `UPDATE`, or `DELETE`
+statement.
 
 Other useful members of a connection:
 
