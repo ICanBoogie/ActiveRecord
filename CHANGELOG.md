@@ -90,6 +90,8 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - `take(0)` takes no row instead of being ignored: `all()` and `records()` return nothing, and
   `delete()` doesn't remove every record.
 - Iterating over a query stays within the limits of `take()`, which was ignored.
+- `Query::delete()` throws `LogicException` if `where()` was called but filters nothing, as with
+  `where([])` or `where([ '!nid' => [] ])`, which removed every record. `update()` does too.
 - `Query::delete()` throws `LogicException` if `group()` or `having()` was used. `having()` without
   `group()` was ignored, so every matching record was removed.
 - `Query::delete()` throws `LogicException` with an inherited model, unless `$tables` is specified:

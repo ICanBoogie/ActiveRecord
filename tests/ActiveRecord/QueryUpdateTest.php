@@ -86,6 +86,38 @@ final class QueryUpdateTest extends DbTestCase
         $this->assertSame(3, $actual->affected_rows);
     }
 
+    /**
+     * @param Closure(Query<Comment>): Query<Comment> $prepare
+     */
+    #[DataProvider('provide_conditions_that_filter_nothing')]
+    public function test_conditions_that_filter_nothing_are_refused_and_nothing_is_updated(Closure $prepare): void
+    {
+        $query = $prepare($this->comments->query());
+
+        try {
+            $query->update([ 'nid' => $this->second ]);
+
+            $this->fail("Expected LogicException");
+        } catch (LogicException $e) {
+            $this->assertStringContainsString("filter nothing", $e->getMessage());
+        }
+
+        $actual = $this->comment_nids();
+
+        $this->assertSame([ "a" => $this->first, "b" => $this->first, "c" => $this->second ], $actual);
+    }
+
+    /**
+     * @return array<string, array{ Closure(Query<Comment>): Query<Comment> }>
+     */
+    public static function provide_conditions_that_filter_nothing(): array
+    {
+        return [
+            "an empty array" => [ fn(Query $q) => $q->where([]) ],
+            "a negated column without values" => [ fn(Query $q) => $q->where([ '!comment_id' => [] ]) ],
+        ];
+    }
+
     public function test_conditions_can_use_the_alias_placeholder(): void
     {
         $this->comments->where('{alias}.body = ?', "c")->update([ 'nid' => $this->first ]);

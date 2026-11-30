@@ -102,6 +102,11 @@ class Query implements IteratorAggregate
     }
 
     /**
+     * Whether the conditions of {@see where()} filter the records, `null` if it wasn't called.
+     */
+    private ?bool $filtered = null;
+
+    /**
      * Part of the `HAVING` clause.
      */
     private ?string $having = null;
@@ -735,6 +740,13 @@ class Query implements IteratorAggregate
     {
         [ $conditions, $conditions_args ] = $this->deferred_parse_conditions(...$conditions_and_args);
 
+        // `NOT IN()` matches every record.
+        $first = $conditions_and_args[0] ?? null;
+        $matches_all = is_array($first)
+            && array_all($first, fn($value, $column) => $value === [] && str_starts_with((string)$column, '!'));
+
+        $this->filtered = $this->filtered || ($conditions && !$matches_all);
+
         if ($conditions) {
             $this->conditions_[] = $conditions;
 
@@ -744,6 +756,16 @@ class Query implements IteratorAggregate
         }
 
         return $this;
+    }
+
+    /**
+     * @throws LogicException if {@see where()} was called, but its conditions filter nothing.
+     */
+    private function assert_conditions_filter(): void
+    {
+        // Empty conditions are most likely a mistake, and would affect every record.
+        $this->filtered !== false
+            or throw new LogicException("The conditions passed to where() filter nothing.");
     }
 
     /**
@@ -1331,12 +1353,15 @@ class Query implements IteratorAggregate
      * @todo-20140901: reflect on join to add the required tables by default, discarding tables
      * joined with the LEFT mode.
      *
-     * @throws LogicException if {@see group()} or {@see having()} was used, or if `$tables`
-     *     isn't specified with an inherited model.
+     * @throws LogicException if {@see group()} or {@see having()} was used, if {@see where()}
+     *     was called but its conditions filter nothing, or if `$tables` isn't specified with an
+     *     inherited model.
      * @throws StatementNotValid if the statement fails.
      */
     public function delete(?string $tables = null): Statement
     {
+        $this->assert_conditions_filter();
+
         // `HAVING` is only rendered with `GROUP BY`, ignoring it could delete every record.
         !$this->group && !$this->having
             or throw new LogicException("Deletions don't support group() nor having().");
@@ -1369,12 +1394,15 @@ class Query implements IteratorAggregate
      *     queried model, columns of parent tables can't be updated.
      *
      * @throws LogicException if there's no value, if a column isn't in the table, if the
-     *     conditions use named placeholders, or if {@see join()}, {@see group()}, {@see having()},
-     *     {@see order()}, {@see skip()}, or {@see take()} was used.
+     *     conditions use named placeholders, if {@see where()} was called but its conditions filter
+     *     nothing, or if {@see join()}, {@see group()}, {@see having()}, {@see order()},
+     *     {@see skip()}, or {@see take()} was used.
      * @throws StatementNotValid if the statement fails.
      */
     public function update(array $values): Statement
     {
+        $this->assert_conditions_filter();
+
         // Ignoring one of these clauses could update more records than intended.
         !$this->joins_ && !$this->group && !$this->having && !$this->order && !$this->skip && $this->take === null
             or throw new LogicException("Updates don't support join(), group(), having(), order(), skip(), nor take().");

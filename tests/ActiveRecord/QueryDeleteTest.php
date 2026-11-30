@@ -74,6 +74,86 @@ final class QueryDeleteTest extends DbTestCase
         $this->assertSame([ "a", "c" ], $actual);
     }
 
+    public function test_every_record_is_deleted_without_conditions(): void
+    {
+        $actual = $this->comments->query()->delete();
+
+        $this->assertSame(3, $actual->affected_rows);
+    }
+
+    /**
+     * @param Closure(Query<Comment>): Query<Comment> $prepare
+     */
+    #[DataProvider('provide_conditions_that_filter_nothing')]
+    public function test_conditions_that_filter_nothing_are_refused_and_nothing_is_deleted(Closure $prepare): void
+    {
+        $query = $prepare($this->comments->query());
+
+        try {
+            $query->delete();
+
+            $this->fail("Expected LogicException");
+        } catch (LogicException $e) {
+            $this->assertStringContainsString("filter nothing", $e->getMessage());
+        }
+
+        $actual = $this->comment_bodies();
+
+        $this->assertSame([ "a", "b", "c" ], $actual);
+    }
+
+    /**
+     * @return array<string, array{ Closure(Query<Comment>): Query<Comment> }>
+     */
+    public static function provide_conditions_that_filter_nothing(): array
+    {
+        return [
+            "an empty array" => [ fn(Query $q) => $q->where([]) ],
+            "an empty string" => [ fn(Query $q) => $q->where('') ],
+            "no argument" => [ fn(Query $q) => $q->where() ],
+            "and() with an empty array" => [ fn(Query $q) => $q->and([]) ],
+            "a negated column without values" => [ fn(Query $q) => $q->where([ '!comment_id' => [] ]) ],
+            "all of the above" => [ fn(Query $q) => $q->where([])->where([ '!comment_id' => [], '!nid' => [] ]) ],
+        ];
+    }
+
+    /**
+     * @param Closure(Query<Comment>): Query<Comment> $prepare
+     */
+    #[DataProvider('provide_an_empty_array_next_to_a_condition')]
+    public function test_an_empty_array_next_to_a_condition_is_accepted(Closure $prepare): void
+    {
+        $prepare($this->comments->query())->delete();
+
+        $actual = $this->comment_bodies();
+
+        $this->assertSame([ "a", "c" ], $actual);
+    }
+
+    /**
+     * @return array<string, array{ Closure(Query<Comment>): Query<Comment> }>
+     */
+    public static function provide_an_empty_array_next_to_a_condition(): array
+    {
+        return [
+            "after" => [ fn(Query $q) => $q->where([ 'body' => "b" ])->where([]) ],
+            "before" => [ fn(Query $q) => $q->where([])->where([ 'body' => "b" ]) ],
+        ];
+    }
+
+    public function test_a_negated_column_without_values_next_to_a_column_is_accepted(): void
+    {
+        if ($this->comments->connection->driver_name !== 'sqlite') {
+            $this->markTestSkipped("Only SQLite accepts `NOT IN()`");
+        }
+
+        $this->comments->where([ '!comment_id' => [], 'body' => "b" ])->delete();
+
+        $actual = $this->comment_bodies();
+
+        $this->assertSame([ "a", "c" ], $actual);
+    }
+
     /**
      * @param Closure(Query<Comment>): Query<Comment> $prepare
      */

@@ -582,7 +582,10 @@ Comment::where([ 'user_id' => 2 ])->update([ 'user_id' => 1 ]);
 ```
 
 The records aren't loaded: they aren't validated, and `save()` isn't called. Without conditions,
-every record is updated.
+every record is updated. However, so that an array that is empty by mistake doesn't affect every
+record, a `LogicException` is thrown when `where()` was called but filters nothing, as with
+`where([])` or `where([ '!user_id' => [] ])`. An empty array next to a condition that filters is
+accepted.
 
 What an override of `save()` does doesn't happen either. If it maintains a column such as
 `updated_at`, give its value to `update()`, e.g.
@@ -622,6 +625,9 @@ Comment::where([ 'user_id' => 2 ])->delete();
 ```
 
 The table is aliased, so a condition that names it must use the alias, or `{alias}`.
+
+Without conditions, every record is deleted. As with `update()`, a `LogicException` is thrown when
+`where()` was called but filters nothing.
 
 A `LogicException` is thrown when `group()` or `having()` was used. It's also thrown for an
 [inherited model](Relations.md#extending-another-record) when no table is passed to `delete()`,
