@@ -1329,9 +1329,16 @@ class Query implements IteratorAggregate
      *
      * @todo-20140901: reflect on join to add the required tables by default, discarding tables
      * joined with the LEFT mode.
+     *
+     * @throws LogicException if {@see group()} or {@see having()} was used.
+     * @throws StatementNotValid if the statement fails.
      */
     public function delete(?string $tables = null): Statement
     {
+        // `HAVING` is only rendered with `GROUP BY`, ignoring it could delete every record.
+        !$this->group && !$this->having
+            or throw new LogicException("Deletions don't support group() nor having().");
+
         if (!$tables && $this->joins_) {
             $tables = $this->quote_identifier($this->model->alias);
         }

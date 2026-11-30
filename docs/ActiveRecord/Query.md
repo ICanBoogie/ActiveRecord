@@ -620,6 +620,8 @@ namespace App;
 Comment::where([ 'user_id' => 2 ])->delete();
 ```
 
+A `LogicException` is thrown when `group()` or `having()` was used.
+
 On MySQL, the number of records to delete can be limited with `take()`, and tables can be joined to
 decide which records to delete. When tables are joined, the records are only deleted from the table
 of the query, unless other tables are specified:
