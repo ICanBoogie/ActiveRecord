@@ -43,7 +43,7 @@ interface Driver
     /**
      * Checks if a specified table exists in the database.
      *
-     * @param string $table_name The unprefixed name of the table.
+     * @param string $table_name The name of the table, including the prefix of the connection.
      */
     public function table_exists(string $table_name): bool;
 

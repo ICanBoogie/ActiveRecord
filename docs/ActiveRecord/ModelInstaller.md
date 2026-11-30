@@ -130,7 +130,7 @@ new ModelInstaller($models)->install(new class () implements InstallProgress {
 });
 ```
 
-The `activerecord:install` command of [icanboogie/bind-activerecord][] uses it to report each
+The `db:install` command of [icanboogie/bind-activerecord][] uses it to report each
 model as installed, already installed, failed, or skipped.
 
 
