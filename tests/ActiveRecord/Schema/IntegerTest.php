@@ -35,28 +35,6 @@ final class IntegerTest extends TestCase
                 fn() => new Integer(size: 9) // @phpstan-ignore-line
             ],
 
-            // serial
-
-            [
-                "A serial integer must be at least 2 bytes",
-                fn() => new Integer(size: Integer::SIZE_TINY, serial: true)
-            ],
-
-            [
-                "A serial integer must be unsigned",
-                fn() => new Integer(size: Integer::SIZE_BIG, serial: true)
-            ],
-
-            [
-                "A serial integer cannot be nullable",
-                fn() => new Integer(size: Integer::SIZE_BIG, unsigned: true, serial: true, null: true)
-            ],
-
-            [
-                "A serial integer must be unique",
-                fn() => new Integer(size: Integer::SIZE_BIG, unsigned: true, serial: true)
-            ],
-
         ];
     }
 }

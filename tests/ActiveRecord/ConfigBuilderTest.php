@@ -11,6 +11,7 @@ use ICanBoogie\ActiveRecord\Schema\ForeignKey;
 use ICanBoogie\ActiveRecord\Schema\Integer;
 use ICanBoogie\ActiveRecord\Schema\InvalidSchema;
 use ICanBoogie\ActiveRecord\Schema\OnDelete;
+use ICanBoogie\ActiveRecord\Schema\Serial;
 use ICanBoogie\ActiveRecord\SchemaBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -77,7 +78,7 @@ final class ConfigBuilderTest extends TestCase
 
         $this->assertSame('publication_id', $schema->primary);
         $this->assertInstanceOf(Integer::class, $publication_id);
-        $this->assertFalse($publication_id->serial, "the parent generates the identifier");
+        $this->assertNotInstanceOf(Serial::class, $publication_id, "the parent generates the identifier");
         $this->assertTrue($publication_id->unsigned, "same signedness as the parent's serial");
         $this->assertSame(Integer::SIZE_BIG, $publication_id->size, "same size as the parent's serial");
         $this->assertArrayHasKey('issue', $schema->columns);

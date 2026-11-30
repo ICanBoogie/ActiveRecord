@@ -70,7 +70,6 @@ final class SchemaTest extends TestCase
                 't102' => new Schema\Integer(
                     size: 4,
                     unsigned: true,
-                    serial: false,
                     null: true,
                     unique: true,
                     default: 13,

@@ -161,7 +161,6 @@ final class SchemaBuilder
         string $col_name,
         int $size = Integer::SIZE_REGULAR,
         bool $unsigned = false,
-        bool $serial = false,
         bool $null = false,
         bool $unique = false,
         int|string|null $default = null,
@@ -172,7 +171,6 @@ final class SchemaBuilder
             new Integer(
                 size: $size,
                 unsigned: $unsigned,
-                serial: $serial,
                 null: $null,
                 unique: $unique,
                 default: $default,

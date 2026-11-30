@@ -76,7 +76,6 @@ final class ExportTest extends TestCase
             new Integer(
                 size: Integer::SIZE_BIG,
                 unsigned: true,
-                serial: false,
                 null: true,
                 unique: true,
                 default: 123

@@ -139,6 +139,9 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - A `Serial` column is part of the primary key, with or without `#[Id]`, and
   `SchemaBuilder::add_serial()` no longer takes `primary`. A `Serial` that isn't meant to be a key
   now joins it.
+- Removed `Integer::$serial` and the `serial` parameter of `Integer` and
+  `SchemaBuilder::add_integer()`, which didn't auto-increment the column. Use `Serial` or
+  `add_serial()`. Positional arguments after `unsigned` shift.
 - `Index::$columns` is required.
 - Reworded the messages of the exceptions of `ConfigBuilder`: class names, columns, and parameters
   are quoted with backticks. `ConfigBuilder::build()` also throws `InvalidConfig` when the record
