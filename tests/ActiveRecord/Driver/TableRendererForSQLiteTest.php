@@ -20,6 +20,7 @@ use ICanBoogie\ActiveRecord\Schema\Serial;
 use ICanBoogie\ActiveRecord\Schema\Text;
 use ICanBoogie\ActiveRecord\Schema\Time;
 use ICanBoogie\ActiveRecord\Schema\Timestamp;
+use InvalidArgumentException;
 use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -75,6 +76,45 @@ final class TableRendererForSQLiteTest extends TestCase
         FOREIGN KEY (reviewer_id) REFERENCES prefix_people (id) ON DELETE SET NULL
         );
         SQL, $actual);
+    }
+
+    /**
+     * @param non-empty-string|non-empty-array<non-empty-string> $primary
+     */
+    #[DataProvider('provide_primary_key_not_made_of_the_serial')]
+    public function test_render_fails_when_a_serial_is_not_the_whole_primary_key(
+        string|array $primary,
+        string $expected
+    ): void {
+        $schema = new Schema(
+            columns: [
+                'tenant_id' => new Integer(),
+                'id' => new Serial(),
+            ],
+            primary: $primary,
+        );
+
+        $renderer = new TableRendererForSQLite();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs(
+            "SQLite requires the `Serial` column `id` to be the whole primary key, which is: $expected"
+        );
+
+        $renderer->render($schema, 'tblSample');
+    }
+
+    /**
+     * @return array<string, array{ non-empty-string|non-empty-array<non-empty-string>, string }>
+     */
+    public static function provide_primary_key_not_made_of_the_serial(): array
+    {
+        return [
+
+            "The serial is part of a multi-column primary key" => [ [ 'tenant_id', 'id' ], "`tenant_id`, `id`" ],
+            "The primary key is another column" => [ 'tenant_id', "`tenant_id`" ],
+
+        ];
     }
 
     /**

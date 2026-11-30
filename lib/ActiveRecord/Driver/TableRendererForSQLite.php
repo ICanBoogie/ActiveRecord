@@ -7,6 +7,7 @@ use ICanBoogie\ActiveRecord\Schema\BelongsTo;
 use ICanBoogie\ActiveRecord\Schema\Column;
 use ICanBoogie\ActiveRecord\Schema\Integer;
 use ICanBoogie\ActiveRecord\Schema\Serial;
+use InvalidArgumentException;
 
 use function array_push;
 use function implode;
@@ -24,6 +25,10 @@ final class TableRendererForSQLite extends TableRenderer
         $render = [];
 
         foreach ($schema->columns as $name => $column) {
+            if ($column instanceof Serial) {
+                $this->assert_serial_can_be_rendered($schema, $name);
+            }
+
             $type = $this->render_type_name($column);
             $constraint = $this->render_column_constraint($column, $this->needs_unique_constraint($schema, $name));
 
@@ -31,6 +36,25 @@ final class TableRendererForSQLite extends TableRenderer
         }
 
         return $render;
+    }
+
+    /**
+     * A `Serial` column is rendered with `PRIMARY KEY`, which `AUTOINCREMENT` requires, so the table
+     * can't have another primary key.
+     *
+     * @param non-empty-string $name
+     */
+    private function assert_serial_can_be_rendered(Schema $schema, string $name): void
+    {
+        if ($schema->primary === null || $schema->primary === $name) {
+            return;
+        }
+
+        $primary = implode('`, `', (array) $schema->primary);
+
+        throw new InvalidArgumentException(
+            "SQLite requires the `Serial` column `$name` to be the whole primary key, which is: `$primary`"
+        );
     }
 
     protected function render_type_name(Column $column): string

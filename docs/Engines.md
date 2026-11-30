@@ -22,6 +22,8 @@ lists the differences.
 - PostgreSQL has no unsigned integers, `unsigned` is ignored.
 - PostgreSQL ignores the sizes of `Text`. Blobs are `BYTEA`, binaries are `BIT` or
   `BIT VARYING`, and date times are `TIMESTAMP`.
+- SQLite can only increment a column that is the whole primary key. A `Serial` that is part of a
+  multi-column primary key throws an exception when a table is created.
 - SQLite is lenient with types, it accepts values that other engines reject. Passing on SQLite
   doesn't prove that a schema works elsewhere.
 

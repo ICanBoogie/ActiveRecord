@@ -174,6 +174,9 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - Fixed `Query::average()`, `sum()`, `minimum()`, `maximum()`, and `$rc` truncating decimal values.
 - Fixed `Query::sum()`, `minimum()`, and `maximum()` failing when no record matches.
 - Fixed float values being truncated to integers when saved.
+- With SQLite, creating a table whose primary key isn't just its `Serial` column throws an
+  `InvalidArgumentException` that says so, instead of the "more than one primary key" error of the
+  database.
 - Fixed a redundant index on primary keys: a column that is the whole primary key no longer gets a
   `UNIQUE` constraint. Existing tables keep theirs. On tables created without it, MySQL may return
   the rows of a query without `ORDER BY` in a different order.
