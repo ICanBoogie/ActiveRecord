@@ -1351,14 +1351,10 @@ class Query implements IteratorAggregate
             $tables = $this->quote_identifier($this->model->alias);
         }
 
-        if ($tables) {
-            $query = "DELETE $tables FROM " . $this->quote_identifier($this->model->name)
-                . ' AS ' . $this->quote_identifier($this->model->alias);
-        } else {
-            $query = "DELETE FROM " . $this->quote_identifier($this->model->name);
-        }
-
-        $query .= $this->render_main();
+        $query = ($tables ? "DELETE $tables" : 'DELETE')
+            . ' FROM ' . $this->quote_identifier($this->model->name)
+            . ' AS ' . $this->quote_identifier($this->model->alias)
+            . $this->render_main();
 
         return $this->model->execute($query, $this->args);
     }

@@ -621,6 +621,8 @@ namespace App;
 Comment::where([ 'user_id' => 2 ])->delete();
 ```
 
+The table is aliased, so a condition that names it must use the alias, or `{alias}`.
+
 A `LogicException` is thrown when `group()` or `having()` was used. It's also thrown for an
 [inherited model](Relations.md#extending-another-record) when no table is passed to `delete()`,
 since the rows of its parent tables would remain. Only MySQL can delete from several tables,

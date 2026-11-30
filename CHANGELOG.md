@@ -94,6 +94,8 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
   `group()` was ignored, so every matching record was removed.
 - `Query::delete()` throws `LogicException` with an inherited model, unless `$tables` is specified:
   the rows of the parent tables were left behind.
+- `Query::delete()` aliases the table, so conditions can use `{alias}`. Conditions that qualify a
+  column with the table name must use the alias instead.
 - `Query::average()` returns `?float` instead of `int`, and `sum()` returns `int|float` instead of
   `int`. `minimum()` and `maximum()` return `int|float|string|null` instead of `int|string`.
 - `Query::average()`, `sum()`, `minimum()`, and `maximum()` throw `LogicException` if `group()`,

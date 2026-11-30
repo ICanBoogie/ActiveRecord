@@ -65,6 +65,15 @@ final class QueryDeleteTest extends DbTestCase
         $this->assertSame([ "c" ], $this->comment_bodies());
     }
 
+    public function test_conditions_can_use_the_alias_placeholder(): void
+    {
+        $this->comments->where('{alias}.body = ?', "b")->delete();
+
+        $actual = $this->comment_bodies();
+
+        $this->assertSame([ "a", "c" ], $actual);
+    }
+
     /**
      * @param Closure(Query<Comment>): Query<Comment> $prepare
      */
