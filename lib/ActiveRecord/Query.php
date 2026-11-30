@@ -1348,6 +1348,53 @@ class Query implements IteratorAggregate
         return $this->model->execute($query, $this->args);
     }
 
+    /**
+     * Update the records matching the conditions of the query, with a single statement.
+     *
+     * The records aren't loaded: they aren't validated, and {@see ActiveRecord::save()} isn't
+     * called, so what an override of it does, such as setting a timestamp, doesn't happen.
+     *
+     * @param array<non-empty-string, mixed> $values Where _key_ is a column of the table of the
+     *     queried model, columns of parent tables can't be updated.
+     *
+     * @throws LogicException if there's no value, if a column isn't in the table, if the
+     *     conditions use named placeholders, or if {@see join()}, {@see group()}, {@see having()},
+     *     {@see order()}, {@see skip()}, or {@see take()} was used.
+     * @throws StatementNotValid if the statement fails.
+     */
+    public function update(array $values): Statement
+    {
+        // Ignoring one of these clauses could update more records than intended.
+        !$this->joins_ && !$this->group && !$this->having && !$this->order && !$this->skip && $this->take === null
+            or throw new LogicException("Updates don't support join(), group(), having(), order(), skip(), nor take().");
+
+        // The values are bound with `?`, which can't be mixed with named placeholders.
+        array_is_list($this->conditions_args_)
+            or throw new LogicException("Updates don't support named placeholders in conditions, use `?`.");
+
+        $values or throw new LogicException("No values to update");
+
+        $assignments = [];
+
+        foreach (array_keys($values) as $column) {
+            $this->model->schema->has_column($column)
+                or throw new LogicException(
+                    "Unable to update, table `{$this->model->name}` doesn't have a column `$column`"
+                );
+
+            $assignments[] = $this->quote_identifier($column) . ' = ?';
+        }
+
+        $query = 'UPDATE ' . $this->quote_identifier($this->model->name)
+            . ' AS ' . $this->quote_identifier($this->model->alias)
+            . ' SET ' . implode(', ', $assignments)
+            . $this->render_main();
+
+        $args = array_map($this->model->connection->driver->cast_value(...), array_values($values));
+
+        return $this->model->execute($query, [ ...$args, ...$this->conditions_args_ ]);
+    }
+
     #
     # Batches
     #

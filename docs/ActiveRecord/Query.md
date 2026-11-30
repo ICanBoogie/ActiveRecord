@@ -568,6 +568,46 @@ $articles = Article::where("nid IN ($commented_by_bob)", $commented_by_bob->args
 
 
 
+## Updating the records matching a query
+
+The records matching a query can be updated with a single statement using the `update()` method:
+
+```php
+<?php
+
+namespace App;
+
+Comment::where([ 'user_id' => 2 ])->update([ 'user_id' => 1 ]);
+```
+
+The records aren't loaded: they aren't validated, and `save()` isn't called. Without conditions,
+every record is updated.
+
+What an override of `save()` does doesn't happen either. If it maintains a column such as
+`updated_at`, give its value to `update()`, e.g.
+`->update([ 'user_id' => 1, 'updated_at' => DateTime::now() ])`.
+
+Only the columns of the table of the queried model can be updated. For a model that extends another,
+such as `Article`, which extends `Node`, the columns of the parent can't be updated, nor used in the
+conditions. Conditions with arguments must use `?`, not named placeholders such as `:user_id`.
+
+A `LogicException` is thrown for a column that isn't in the table, when there's no value, when the
+conditions use named placeholders, and when `join()`, `group()`, `having()`, `order()`, `skip()`,
+or `take()` was used, `take(0)` included.
+
+`update()` returns the statement, its `affected_rows` property is the number of affected rows.
+MySQL only counts the rows whose values changed.
+
+```php
+<?php
+
+namespace App;
+
+$count = Comment::where([ 'user_id' => 2 ])->update([ 'user_id' => 1 ])->affected_rows; // 1
+```
+
+
+
 ## Deleting the records matching a query
 
 The records matching a query can be deleted using the `delete()` method:
