@@ -161,6 +161,9 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - Remove dependency on icanboogie/common.
 - `ActiveRecord::save()` returns the record.
 - Fixed `ActiveRecord::delete()` for records with a multi-column primary key.
+- Fixed `ActiveRecord::save()` not setting the `Serial` column of a multi-column primary key, so
+  that saving the record again inserted another row. A record without a value for that column is now
+  inserted instead of upserted: a conflict with another unique index throws `StatementNotValid`.
 - Fixed `Query::count($column)` leaving its `GROUP BY` clause on the query.
 - Fixed `Query::count($column)` not quoting the column in its `GROUP BY` clause, which failed with
   reserved words.

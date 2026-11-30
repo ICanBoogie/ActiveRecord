@@ -135,7 +135,8 @@ Use `save(skip_validation: true)` to skip the validation.
 
 A new record with a serial primary key is inserted, and its primary key is set. A record with a
 primary key that is not serial, or made of multiple columns, is inserted or updated if it already
-exists. When the record extends another record, its values are saved in the tables of the
+exists. If one of these columns is a `Serial` without a value, the record is inserted, and the
+column is set. When the record extends another record, its values are saved in the tables of the
 hierarchy.
 
 `alter_persistent_properties()` is invoked to alter the properties sent to the model. Override it

@@ -193,7 +193,15 @@ abstract class ActiveRecord extends Prototyped
         $primary = $model->primary;
 
         if (is_array($primary)) {
-            $model->insert($properties, upsert: true);
+            $serial = array_find($primary, fn($column) => $schema->columns[$column] instanceof Serial);
+
+            // Without a value for its serial column, the record can't match a row by its key: it is
+            // inserted, and gets the generated value.
+            if ($serial !== null && !isset($properties[$serial])) {
+                $this->$serial = $model->save($properties);
+            } else {
+                $model->insert($properties, upsert: true);
+            }
 
             return $this;
         }

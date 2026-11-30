@@ -18,6 +18,7 @@ use LogicException;
 use PHPUnit\Framework\Attributes\Group;
 use Test\ICanBoogie\Acme\Node;
 use Test\ICanBoogie\ActiveRecordTest\Composite;
+use Test\ICanBoogie\ActiveRecordTest\CompositeSerial;
 use Test\ICanBoogie\ActiveRecordTest\Natural;
 use Test\ICanBoogie\ActiveRecordTest\NoProperties;
 use Test\ICanBoogie\ActiveRecordTest\Nullable;
@@ -26,6 +27,7 @@ use Test\ICanBoogie\ActiveRecordTest\Validated;
 
 use function array_keys;
 use function serialize;
+use function str_starts_with;
 use function uniqid;
 
 #[Group("record")]
@@ -385,6 +387,44 @@ final class ActiveRecordTest extends DbTestCase
 
         $found = $model->where([ 'a' => 1, 'b' => 2 ])->record;
         $this->assertSame('madonna 2', $found->name);
+        $this->assertSame(1, $model->query()->count);
+    }
+
+    public function test_save_sets_the_serial_of_a_multi_column_primary_key(): void
+    {
+        if (str_starts_with(Fixtures::dsn(), 'sqlite:')) {
+            $this->markTestSkipped("SQLite can only increment a column that is the whole primary key");
+        }
+
+        $model = $this->model_with(CompositeSerial::class, fn(SchemaBuilder $schema) => $schema
+            ->add_integer('tenant_id', primary: true)
+            ->add_serial('id')
+            ->add_character('name'));
+
+        $record = new CompositeSerial();
+        $record->tenant_id = 1;
+        $record->name = 'madonna';
+        $record->save();
+
+        $other = new CompositeSerial();
+        $other->tenant_id = 1;
+        $other->name = 'other';
+        $other->save();
+
+        $this->assertGreaterThan(0, $record->id);
+        $this->assertGreaterThan($record->id, $other->id);
+
+        $id = $record->id;
+        $record->name = 'madonna 2';
+        $record->save();
+
+        $this->assertSame($id, $record->id);
+        $this->assertSame(2, $model->query()->count);
+        $actual = $model->where([ 'tenant_id' => 1, 'id' => $id ])->record;
+        $this->assertSame('madonna 2', $actual?->name);
+
+        $record->delete();
+
         $this->assertSame(1, $model->query()->count);
     }
 
