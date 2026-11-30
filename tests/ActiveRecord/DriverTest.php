@@ -132,7 +132,7 @@ final class DriverTest extends TestCase
                 MySQLDriver::class,
                 <<<MySQL
                 CREATE TABLE menus (
-                id INTEGER(4) UNSIGNED NOT NULL AUTO_INCREMENT,
+                id INT UNSIGNED NOT NULL AUTO_INCREMENT,
                 uuid CHAR(36) NOT NULL UNIQUE,
                 country CHAR(2) NOT NULL,
                 week CHAR(8) NOT NULL,

@@ -48,7 +48,14 @@ final class TableRendererForMySQL extends TableRenderer
     protected function render_type_name(Column $column): string
     {
         return match ($column::class) {
-            Serial::class, BelongsTo::class, Integer::class => "INTEGER($column->size)",
+            // MySQL reads `INTEGER(n)` as a display width, only the name of the type sets its size.
+            Serial::class, BelongsTo::class, Integer::class => match ($column->size) {
+                Integer::SIZE_TINY => "TINYINT",
+                Integer::SIZE_SMALL => "SMALLINT",
+                Integer::SIZE_MEDIUM => "MEDIUMINT",
+                Integer::SIZE_REGULAR => "INT",
+                Integer::SIZE_BIG => "BIGINT",
+            },
 
             default => parent::render_type_name($column)
         };

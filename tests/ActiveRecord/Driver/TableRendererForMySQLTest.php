@@ -60,9 +60,9 @@ final class TableRendererForMySQLTest extends TestCase
         $this->assertEquals(
             <<<SQL
         CREATE TABLE prefix_books (
-        id INTEGER(4) UNSIGNED NOT NULL AUTO_INCREMENT,
-        author_id INTEGER(4) UNSIGNED NOT NULL,
-        reviewer_id INTEGER(4) NULL,
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        author_id INT UNSIGNED NOT NULL,
+        reviewer_id INT NULL,
 
         PRIMARY KEY (id),
         FOREIGN KEY (author_id) REFERENCES prefix_authors (id) ON DELETE CASCADE,
@@ -120,11 +120,11 @@ final class TableRendererForMySQLTest extends TestCase
                 <<<SQL
                 CREATE TABLE tblSample (
                 i1 BOOLEAN NOT NULL,
-                i2 INTEGER(4) NOT NULL,
-                i3 INTEGER(8) NOT NULL,
-                i4 INTEGER(4) NOT NULL,
-                i5 INTEGER(4) NULL,
-                i6 INTEGER(4) UNSIGNED NOT NULL AUTO_INCREMENT,
+                i2 INT NOT NULL,
+                i3 BIGINT NOT NULL,
+                i4 INT NOT NULL,
+                i5 INT NULL,
+                i6 INT UNSIGNED NOT NULL AUTO_INCREMENT,
                 c1 VARCHAR(255) NOT NULL,
                 c2 CHAR(11) NOT NULL,
                 c3 VARBINARY(255) NOT NULL,
@@ -161,7 +161,7 @@ final class TableRendererForMySQLTest extends TestCase
                 ),
                 <<<SQL
                 CREATE TABLE tblSample (
-                id INTEGER(4) UNSIGNED NOT NULL AUTO_INCREMENT UNIQUE
+                id INT UNSIGNED NOT NULL AUTO_INCREMENT UNIQUE
                 ) COLLATE utf8_general_ci;
                 SQL,
             ],
@@ -192,8 +192,8 @@ final class TableRendererForMySQLTest extends TestCase
                 ),
                 <<<SQL
                 CREATE TABLE tblSample (
-                tenant_id INTEGER(4) NOT NULL,
-                id INTEGER(4) UNSIGNED NOT NULL AUTO_INCREMENT UNIQUE,
+                tenant_id INT NOT NULL,
+                id INT UNSIGNED NOT NULL AUTO_INCREMENT UNIQUE,
 
                 PRIMARY KEY (tenant_id, id)
                 ) COLLATE utf8_general_ci;
@@ -255,11 +255,39 @@ final class TableRendererForMySQLTest extends TestCase
                 ),
                 <<<SQL
                 CREATE TABLE tblSample (
-                equipment_id INTEGER(4) NOT NULL,
-                location_id INTEGER(4) NOT NULL,
+                equipment_id INT NOT NULL,
+                location_id INT NOT NULL,
                 location_hint VARCHAR(255) NULL,
 
                 PRIMARY KEY (equipment_id, location_id)
+                ) COLLATE utf8_general_ci;
+                SQL,
+            ],
+
+            'Integer sizes' => [
+                new Schema(
+                    columns: [
+                        'id' => new Serial(Integer::SIZE_BIG),
+                        'tiny' => new Integer(Integer::SIZE_TINY),
+                        'small' => new Integer(Integer::SIZE_SMALL),
+                        'medium' => new Integer(Integer::SIZE_MEDIUM),
+                        'regular' => new Integer(Integer::SIZE_REGULAR),
+                        'big' => new Integer(Integer::SIZE_BIG, unsigned: true),
+                        'article_id' => new BelongsTo(Article::class, size: Integer::SIZE_BIG),
+                    ],
+                    primary: 'id',
+                ),
+                <<<SQL
+                CREATE TABLE tblSample (
+                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                tiny TINYINT NOT NULL,
+                small SMALLINT NOT NULL,
+                medium MEDIUMINT NOT NULL,
+                regular INT NOT NULL,
+                big BIGINT UNSIGNED NOT NULL,
+                article_id BIGINT NOT NULL,
+
+                PRIMARY KEY (id)
                 ) COLLATE utf8_general_ci;
                 SQL,
             ],
@@ -280,7 +308,7 @@ final class TableRendererForMySQLTest extends TestCase
                 ),
                 <<<SQL
                 CREATE TABLE tblSample (
-                i INTEGER(4) NOT NULL DEFAULT 13,
+                i INT NOT NULL DEFAULT 13,
                 d DECIMAL(6, 3) NOT NULL DEFAULT 123.456,
                 c1 VARCHAR(255) NOT NULL DEFAULT 'madonna',
                 c2 VARCHAR(255) NOT NULL DEFAULT 'it''s',

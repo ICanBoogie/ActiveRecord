@@ -186,6 +186,10 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
   the rows of a query without `ORDER BY` in a different order.
 - Fixed MySQL tables always being created with the `utf8_general_ci` collate, they now use the
   collate of the connection.
+- Fixed the size of integers on MySQL, every size created an `INT`. `Integer::SIZE_*` now map to
+  `TINYINT`, `SMALLINT`, `MEDIUMINT`, `INT`, and `BIGINT`. Existing tables keep their `INT`
+  columns: alter those declared with another size, along with the foreign keys referencing them,
+  which MySQL requires to have the same type.
 - Fixed updating a record spread over multiple tables with PostgreSQL.
 - Fixed PostgreSQL tables with unsigned integers, PostgreSQL has no `UNSIGNED`.
 - Fixed the primary key of a child table not having the signedness of its parent's primary key. With
