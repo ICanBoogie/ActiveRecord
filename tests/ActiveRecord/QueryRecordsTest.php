@@ -6,6 +6,7 @@ use Closure;
 use ICanBoogie\ActiveRecord\Model;
 use ICanBoogie\ActiveRecord\ModelInstaller;
 use ICanBoogie\ActiveRecord\Query;
+use ICanBoogie\ActiveRecord\StatementNotValid;
 use ICanBoogie\ActiveRecord\StaticModelProvider;
 use LogicException;
 use PDO;
@@ -70,6 +71,33 @@ final class QueryRecordsTest extends DbTestCase
         });
 
         $this->assertSame(2, $total);
+    }
+
+    public function test_records_is_empty_when_none_are_taken(): void
+    {
+        $actual = $this->cars->query()->includes('brand')->take(0)->records();
+
+        $this->assertSame([], $actual);
+    }
+
+    public function test_records_is_empty_when_some_are_skipped_and_none_taken(): void
+    {
+        $actual = $this->cars->query()->skip(1)->take(0)->records();
+
+        $this->assertSame([], $actual);
+    }
+
+    public function test_delete_removes_nothing_when_none_are_taken(): void
+    {
+        try {
+            $this->cars->query()->take(0)->delete();
+        } catch (StatementNotValid) {
+            // Not every engine supports a limit on `DELETE`. Either way, nothing must be deleted.
+        }
+
+        $actual = $this->cars->query()->count;
+
+        $this->assertSame(3, $actual);
     }
 
     public function test_record_returns_the_first_matching_record(): void

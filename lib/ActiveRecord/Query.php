@@ -289,7 +289,7 @@ class Query implements IteratorAggregate
         $skip = $this->skip;
         $take = $this->take;
 
-        if ($skip || $take) {
+        if ($skip || $take !== null) {
             $query .= ' ' . $this->render_skip_and_take($skip, $take);
         }
 
@@ -331,11 +331,11 @@ class Query implements IteratorAggregate
      */
     private function render_skip_and_take(?int $skip, ?int $take): string
     {
-        if ($skip && $take) {
+        if ($skip && $take !== null) {
             return "LIMIT $take OFFSET $skip";
         } elseif ($skip) {
             return "LIMIT " . self::LIMIT_MAX . " OFFSET $skip";
-        } elseif ($take) {
+        } elseif ($take !== null) {
             return "LIMIT $take";
         }
 
@@ -1170,7 +1170,7 @@ class Query implements IteratorAggregate
      */
     private function compute(string $method, string $column): int|float|string|null
     {
-        !$this->group && !$this->skip && !$this->take
+        !$this->group && !$this->skip && $this->take === null
             or throw new LogicException("Computations don't support group(), skip(), nor take().");
 
         // The order doesn't change the result, and PostgreSQL rejects it.
@@ -1193,7 +1193,7 @@ class Query implements IteratorAggregate
         // The order doesn't change the number of rows, and PostgreSQL rejects it.
         $body = $this->render_from() . $this->render_main(ordered: false);
 
-        if ($this->group || $distinct || $this->skip || $this->take) {
+        if ($this->group || $distinct || $this->skip || $this->take !== null) {
             // The rows of a grouped or distinct query depend on its `SELECT`. Otherwise it's
             // replaced, because MySQL rejects a subquery with two columns of the same name.
             $select = $this->group || $distinct ? $this->select ?? '1' : '1';

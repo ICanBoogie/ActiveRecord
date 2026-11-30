@@ -78,6 +78,8 @@ final class QueryAggregatesTest extends DbTestCase
             "skipped" => [ 2, fn(Query $q) => $q->skip(1) ],
             "all skipped" => [ 0, fn(Query $q) => $q->skip(5) ],
             "taken" => [ 2, fn(Query $q) => $q->take(2) ],
+            "none taken" => [ 0, fn(Query $q) => $q->take(0) ],
+            "skipped and none taken" => [ 0, fn(Query $q) => $q->skip(1)->take(0) ],
             "ordered, skipped, and taken" => [ 1, fn(Query $q) => $q->order('-title')->skip(2)->take(5) ],
             "every column taken" => [ 2, fn(Query $q) => $q->select('*')->take(2) ],
             "grouped" => [ 2, fn(Query $q) => $q->group('kind') ],
@@ -189,6 +191,7 @@ final class QueryAggregatesTest extends DbTestCase
             "sum() with take()" => [ fn(Query $q) => $q->take(1)->sum('kind') ],
             "minimum() with skip()" => [ fn(Query $q) => $q->skip(1)->minimum('kind') ],
             "maximum() with take()" => [ fn(Query $q) => $q->take(1)->maximum('kind') ],
+            "sum() with take(0)" => [ fn(Query $q) => $q->take(0)->sum('kind') ],
         ];
     }
 

@@ -158,6 +158,8 @@ namespace App;
 $articles = Article::query()->order('-date')->skip(10)->take(10)->records;
 ```
 
+`take(null)` removes the limit, whereas `take(0)` takes no row: `records` is then empty.
+
 
 
 ## Selecting specific fields
