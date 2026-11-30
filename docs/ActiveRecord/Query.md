@@ -159,6 +159,7 @@ $articles = Article::query()->order('-date')->skip(10)->take(10)->records;
 ```
 
 `take(null)` removes the limit, whereas `take(0)` takes no row: `records` is then empty.
+`record`, `one()`, `rc` and `exists` still look at the first match, whatever `take()` says.
 
 
 
