@@ -59,7 +59,7 @@ final class TableRendererForPostgreSQLTest extends TestCase
 
         $this->assertEquals(<<<SQL
         CREATE TABLE prefix_books (
-        id SERIAL NOT NULL UNIQUE,
+        id SERIAL NOT NULL,
         author_id INTEGER NOT NULL,
         reviewer_id INTEGER NULL,
 
@@ -121,7 +121,7 @@ final class TableRendererForPostgreSQLTest extends TestCase
                 i3 BIGINT NOT NULL,
                 i4 INTEGER NOT NULL,
                 i5 INTEGER NULL,
-                i6 SERIAL NOT NULL UNIQUE,
+                i6 SERIAL NOT NULL,
                 c1 VARCHAR(255) NOT NULL,
                 c2 CHAR(11) NOT NULL,
                 c3 BIT VARYING(255) NOT NULL,
@@ -159,6 +159,40 @@ final class TableRendererForPostgreSQLTest extends TestCase
                 <<<SQL
                 CREATE TABLE tblSample (
                 id SERIAL NOT NULL UNIQUE
+                );
+                SQL,
+            ],
+
+            'A column that is the whole primary key needs no UNIQUE constraint' => [
+                new Schema(
+                    columns: [
+                        'code' => new Character(4, fixed: true, unique: true),
+                    ],
+                    primary: 'code'
+                ),
+                <<<SQL
+                CREATE TABLE tblSample (
+                code CHAR(4) NOT NULL,
+
+                PRIMARY KEY (code)
+                );
+                SQL,
+            ],
+
+            'A Serial of a multi-column primary key keeps its UNIQUE constraint' => [
+                new Schema(
+                    columns: [
+                        'tenant_id' => new Integer(),
+                        'id' => new Serial(),
+                    ],
+                    primary: [ 'tenant_id', 'id' ]
+                ),
+                <<<SQL
+                CREATE TABLE tblSample (
+                tenant_id INTEGER NOT NULL,
+                id SERIAL NOT NULL UNIQUE,
+
+                PRIMARY KEY (tenant_id, id)
                 );
                 SQL,
             ],

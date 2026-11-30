@@ -49,7 +49,7 @@ final class DriverTest extends TestCase
         };
 
         $schema = new SchemaBuilder()
-            ->add_serial('id', primary: true)
+            ->add_serial('id')
             ->add_character('uuid', size: 36, fixed: true, unique: true)
             ->add_character('country', size: 2, fixed: true)
             ->add_character('week', size: 8, fixed: true)
@@ -80,7 +80,7 @@ final class DriverTest extends TestCase
             }
         };
         $schema = new SchemaBuilder()
-            ->add_serial('id', primary: true)
+            ->add_serial('id')
             ->build();
         $driver = new MySQLDriver(fn() => $connection);
 
@@ -101,7 +101,7 @@ final class DriverTest extends TestCase
                 MySQLDriver::class,
                 <<<MySQL
                 CREATE TABLE menus (
-                id INTEGER(4) UNSIGNED NOT NULL AUTO_INCREMENT UNIQUE,
+                id INTEGER(4) UNSIGNED NOT NULL AUTO_INCREMENT,
                 uuid CHAR(36) NOT NULL UNIQUE,
                 country CHAR(2) NOT NULL,
                 week CHAR(8) NOT NULL,
@@ -121,7 +121,7 @@ final class DriverTest extends TestCase
                 SQLiteDriver::class,
                 <<<SQLite
                 CREATE TABLE menus (
-                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL UNIQUE,
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
                 uuid CHAR(36) NOT NULL UNIQUE,
                 country CHAR(2) NOT NULL,
                 week CHAR(8) NOT NULL,
@@ -140,7 +140,7 @@ final class DriverTest extends TestCase
                 PostgreSQLDriver::class,
                 <<<PostgreSQL
                 CREATE TABLE menus (
-                id SERIAL NOT NULL UNIQUE,
+                id SERIAL NOT NULL,
                 uuid CHAR(36) NOT NULL UNIQUE,
                 country CHAR(2) NOT NULL,
                 week CHAR(8) NOT NULL,

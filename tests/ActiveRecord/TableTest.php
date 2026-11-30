@@ -42,7 +42,7 @@ final class TableTest extends DbTestCase
             new TableDefinition(
                 name: 'animals',
                 schema: $this->animals_schema = new SchemaBuilder()
-                    ->add_serial('id', primary: true)
+                    ->add_serial('id')
                     ->add_character('name')
                     ->add_timestamp('date')
                     ->build()

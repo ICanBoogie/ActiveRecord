@@ -238,6 +238,8 @@ final class SchemaBuilder
     }
 
     /**
+     * Adds a {@see Serial} column, which is part of the primary key.
+     *
      * @param non-empty-string $col_name
      * @phpstan-param Integer::SIZE_* $size
      *
@@ -248,7 +250,6 @@ final class SchemaBuilder
     public function add_serial(
         string $col_name,
         int $size = Integer::SIZE_REGULAR,
-        bool $primary = false,
     ): self {
         $this->add_column(
             $col_name,
@@ -257,9 +258,7 @@ final class SchemaBuilder
             )
         );
 
-        if ($primary) {
-            $this->add_primary($col_name);
-        }
+        $this->add_primary($col_name);
 
         return $this;
     }
@@ -643,8 +642,9 @@ final class SchemaBuilder
                     $this->add_column($name, $attribute);
                 }
 
-                if ($attribute instanceof Id) {
-                    $ids[] = $name;
+                // Keyed by name, because a property can have both attributes.
+                if ($attribute instanceof Id || $attribute instanceof Serial) {
+                    $ids[$name] = $name;
                 }
             }
         }

@@ -123,10 +123,10 @@ final class QueryTest extends DbTestCase
             $this->markTestSkipped("PostgreSQL rejects a string value for the integer column 'nid'");
         }
 
-        $actual = $this->articles->select('title')->rc;
+        $actual = $this->articles->select('title')->order('nid')->rc;
         $this->assertEquals("TITLE 1", $actual);
 
-        $actual = $this->articles->select('nid')->rc;
+        $actual = $this->articles->select('nid')->order('nid')->rc;
         $this->assertEquals("1", $actual);
 
         $actual = $this->articles->where([ 'nid' => 'foo' ])->rc;

@@ -60,7 +60,7 @@ final class TableRendererForMySQLTest extends TestCase
         $this->assertEquals(
             <<<SQL
         CREATE TABLE prefix_books (
-        id INTEGER(4) UNSIGNED NOT NULL AUTO_INCREMENT UNIQUE,
+        id INTEGER(4) UNSIGNED NOT NULL AUTO_INCREMENT,
         author_id INTEGER(4) UNSIGNED NOT NULL,
         reviewer_id INTEGER(4) NULL,
 
@@ -124,7 +124,7 @@ final class TableRendererForMySQLTest extends TestCase
                 i3 INTEGER(8) NOT NULL,
                 i4 INTEGER(4) NOT NULL,
                 i5 INTEGER(4) NULL,
-                i6 INTEGER(4) UNSIGNED NOT NULL AUTO_INCREMENT UNIQUE,
+                i6 INTEGER(4) UNSIGNED NOT NULL AUTO_INCREMENT,
                 c1 VARCHAR(255) NOT NULL,
                 c2 CHAR(11) NOT NULL,
                 c3 VARBINARY(255) NOT NULL,
@@ -162,6 +162,40 @@ final class TableRendererForMySQLTest extends TestCase
                 <<<SQL
                 CREATE TABLE tblSample (
                 id INTEGER(4) UNSIGNED NOT NULL AUTO_INCREMENT UNIQUE
+                ) COLLATE utf8_general_ci;
+                SQL,
+            ],
+
+            'A column that is the whole primary key needs no UNIQUE constraint' => [
+                new Schema(
+                    columns: [
+                        'code' => new Character(4, fixed: true, unique: true),
+                    ],
+                    primary: 'code'
+                ),
+                <<<SQL
+                CREATE TABLE tblSample (
+                code CHAR(4) NOT NULL,
+
+                PRIMARY KEY (code)
+                ) COLLATE utf8_general_ci;
+                SQL,
+            ],
+
+            'A Serial of a multi-column primary key keeps its UNIQUE constraint' => [
+                new Schema(
+                    columns: [
+                        'tenant_id' => new Integer(),
+                        'id' => new Serial(),
+                    ],
+                    primary: [ 'tenant_id', 'id' ]
+                ),
+                <<<SQL
+                CREATE TABLE tblSample (
+                tenant_id INTEGER(4) NOT NULL,
+                id INTEGER(4) UNSIGNED NOT NULL AUTO_INCREMENT UNIQUE,
+
+                PRIMARY KEY (tenant_id, id)
                 ) COLLATE utf8_general_ci;
                 SQL,
             ],

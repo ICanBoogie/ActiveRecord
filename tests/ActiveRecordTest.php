@@ -291,7 +291,7 @@ final class ActiveRecordTest extends DbTestCase
     public function test_save_validates(): void
     {
         $model = $this->model_with(Validated::class, fn(SchemaBuilder $schema) => $schema
-            ->add_serial('id', primary: true)
+            ->add_serial('id')
             ->add_character('name'));
 
         $record = new Validated();
@@ -312,7 +312,7 @@ final class ActiveRecordTest extends DbTestCase
     public function test_save_skips_validation(): void
     {
         $model = $this->model_with(Validated::class, fn(SchemaBuilder $schema) => $schema
-            ->add_serial('id', primary: true)
+            ->add_serial('id')
             ->add_character('name'));
 
         $record = new Validated();
@@ -327,7 +327,7 @@ final class ActiveRecordTest extends DbTestCase
     public function test_save_with_no_properties(): void
     {
         $this->model_with(NoProperties::class, fn(SchemaBuilder $schema) => $schema
-            ->add_serial('id', primary: true)
+            ->add_serial('id')
             ->add_character('name'));
 
         $record = new NoProperties();
@@ -342,7 +342,7 @@ final class ActiveRecordTest extends DbTestCase
     public function test_save_discards_null_values_of_non_nullable_columns(): void
     {
         $model = $this->model_with(Nullable::class, fn(SchemaBuilder $schema) => $schema
-            ->add_serial('id', primary: true)
+            ->add_serial('id')
             ->add_character('name', default: 'anonymous')
             ->add_character('nickname', null: true));
 

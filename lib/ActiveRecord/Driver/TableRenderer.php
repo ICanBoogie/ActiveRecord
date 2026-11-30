@@ -71,6 +71,17 @@ abstract class TableRenderer
     abstract protected function render_table_options(): array;
 
     /**
+     * Whether a column needs a `UNIQUE` constraint of its own. A column that makes the whole primary
+     * key is unique already, the constraint would only add a redundant index.
+     *
+     * @param non-empty-string $name
+     */
+    protected function needs_unique_constraint(Schema $schema, string $name): bool
+    {
+        return $schema->columns[$name]->unique && $schema->primary !== $name;
+    }
+
+    /**
      * Renders the `FOREIGN KEY` table constraints.
      *
      * @return non-empty-string[]

@@ -136,6 +136,9 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
   `AssociationBuilder::has_many()` throws `InvalidAssociation` when the associate or the `through`
   record is not a record class, when `foreign_key` or `as` is empty, or when the same relation is defined
   twice, whether by an attribute or by a previous call.
+- A `Serial` column is part of the primary key, with or without `#[Id]`, and
+  `SchemaBuilder::add_serial()` no longer takes `primary`. A `Serial` that isn't meant to be a key
+  now joins it.
 - `Index::$columns` is required.
 - Reworded the messages of the exceptions of `ConfigBuilder`: class names, columns, and parameters
   are quoted with backticks. `ConfigBuilder::build()` also throws `InvalidConfig` when the record
@@ -165,6 +168,9 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - Fixed `Query::average()`, `sum()`, `minimum()`, `maximum()`, and `$rc` truncating decimal values.
 - Fixed `Query::sum()`, `minimum()`, and `maximum()` failing when no record matches.
 - Fixed float values being truncated to integers when saved.
+- Fixed a redundant index on primary keys: a column that is the whole primary key no longer gets a
+  `UNIQUE` constraint. Existing tables keep theirs. On tables created without it, MySQL may return
+  the rows of a query without `ORDER BY` in a different order.
 - Fixed MySQL tables always being created with the `utf8_general_ci` collate, they now use the
   collate of the connection.
 - Fixed updating a record spread over multiple tables with PostgreSQL.

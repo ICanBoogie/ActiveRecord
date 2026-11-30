@@ -259,7 +259,7 @@ final class ModelTest extends DbTestCase
                 table: new TableDefinition(
                     name: $id,
                     schema: new SchemaBuilder()
-                        ->add_serial('id', primary: true)
+                        ->add_serial('id')
                         ->build()
                 ),
                 model_class: Model::class,

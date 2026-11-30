@@ -25,7 +25,7 @@ final class TableRendererForSQLite extends TableRenderer
 
         foreach ($schema->columns as $name => $column) {
             $type = $this->render_type_name($column);
-            $constraint = $this->render_column_constraint($column);
+            $constraint = $this->render_column_constraint($column, $this->needs_unique_constraint($schema, $name));
 
             $render[] = "$name $type $constraint";
         }
@@ -43,7 +43,7 @@ final class TableRendererForSQLite extends TableRenderer
         };
     }
 
-    private function render_column_constraint(Column $column): string
+    private function render_column_constraint(Column $column, bool $unique): string
     {
         $constraint = '';
 
@@ -58,7 +58,7 @@ final class TableRendererForSQLite extends TableRenderer
 
         $constraint .= $column->null ? " NULL" : " NOT NULL";
         $constraint .= $column->default !== null ? " DEFAULT " . $this->render_default($column) : '';
-        $constraint .= $column->unique ? " UNIQUE" : '';
+        $constraint .= $unique ? " UNIQUE" : '';
         $constraint .= $column->collate ? " COLLATE $column->collate" : '';
 
         // foreign-key-clause goes here

@@ -167,7 +167,7 @@ final class ConfigBuilderTest extends TestCase
             ->add_record(
                 record_class: Receipt::class,
                 schema_builder: fn(SchemaBuilder $schema) => $schema
-                    ->add_serial('receipt_id', primary: true)
+                    ->add_serial('receipt_id')
                     ->belongs_to('ledger_id', Ledger::class, on_delete: OnDelete::Cascade),
             )
             ->build();

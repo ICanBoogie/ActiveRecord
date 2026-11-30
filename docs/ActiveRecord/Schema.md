@@ -96,7 +96,7 @@ class Product extends ActiveRecord
 $builder->add_record(
     record_class: Product::class,
     schema_builder: fn(SchemaBuilder $schema) => $schema
-        ->add_serial('id', primary: true)
+        ->add_serial('id')
         ->add_character('sku', 16, fixed: true)
         ->add_character('name', 80)
         ->add_decimal('price', 10, scale: 2)
@@ -114,7 +114,7 @@ $builder->add_record(
 | Attribute       | Builder method                     | Notes                                                                  |
 |-----------------|------------------------------------|------------------------------------------------------------------------|
 | [Integer][]     | `add_integer()`, `add_foreign()`   | `size` is one of `Integer::SIZE_*`, from `SIZE_TINY` to `SIZE_BIG`.    |
-| [Serial][]      | `add_serial()`                     | An auto-incremented, unsigned, unique integer.                         |
+| [Serial][]      | `add_serial()`                     | An auto-incremented, unsigned integer, part of the primary key.        |
 | [BelongsTo][]   | `belongs_to()`                     | An integer referencing another record, see [Relations](Relations.md).  |
 | [Boolean][]     | `add_boolean()`                    | Not an `Integer`, `instanceof Integer` doesn't match it.               |
 | [Decimal][]     | `add_decimal()`, `add_float()`     | `precision` and `scale`. `approximate: true` makes it a float.         |
@@ -151,7 +151,12 @@ A default value is a plain value, not SQL: `#[Character(default: "madonna")]` re
 
 The [Id][] attribute marks the properties making the primary key. Use it on several properties for
 a primary key made of multiple columns. With the builder, pass `primary: true` to
-`add_serial()`, `add_integer()`, `add_foreign()`, or `add_character()`.
+`add_integer()`, `add_foreign()`, or `add_character()`.
+
+A [Serial][] column is always part of the primary key: `#[Serial]` is enough, `#[Id, Serial]` means
+the same, and `add_serial()` needs no `primary`. If other columns are part of the key too, it is made
+of multiple columns, which SQLite doesn't support with a `Serial`: it can only increment a column
+that is the whole primary key.
 
 A record that extends another record shares the primary key of its parent, see
 [Relations](Relations.md#extending-another-record).

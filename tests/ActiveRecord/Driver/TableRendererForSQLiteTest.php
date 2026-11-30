@@ -67,7 +67,7 @@ final class TableRendererForSQLiteTest extends TestCase
 
         $this->assertEquals(<<<SQL
         CREATE TABLE prefix_books (
-        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL UNIQUE,
+        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
         author_id INTEGER NOT NULL,
         reviewer_id INTEGER NULL,
 
@@ -128,7 +128,7 @@ final class TableRendererForSQLiteTest extends TestCase
                 i3 INTEGER(8) NOT NULL,
                 i4 INTEGER NOT NULL,
                 i5 INTEGER NULL,
-                i6 INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL UNIQUE,
+                i6 INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
                 c1 VARCHAR(255) NOT NULL,
                 c2 CHAR(11) NOT NULL,
                 c3 VARBINARY(255) NOT NULL,
@@ -210,6 +210,22 @@ final class TableRendererForSQLiteTest extends TestCase
                 );
 
                 CREATE INDEX first_name_last_name ON tblSample (first_name, last_name);
+                SQL,
+            ],
+
+            'A column that is the whole primary key needs no UNIQUE constraint' => [
+                new Schema(
+                    columns: [
+                        'code' => new Character(4, fixed: true, unique: true),
+                    ],
+                    primary: 'code'
+                ),
+                <<<SQL
+                CREATE TABLE tblSample (
+                code CHAR(4) NOT NULL,
+
+                PRIMARY KEY (code)
+                );
                 SQL,
             ],
 

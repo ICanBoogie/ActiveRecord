@@ -14,6 +14,7 @@ use Test\ICanBoogie\Acme\SchemaBuilder\Entry;
 use Test\ICanBoogie\Acme\SchemaBuilder\EntryRevision;
 use Test\ICanBoogie\Acme\SchemaBuilder\NoAttributes;
 use Test\ICanBoogie\Acme\SchemaBuilder\PrimaryWithoutColumn;
+use Test\ICanBoogie\Acme\SchemaBuilder\Ticket;
 use Test\ICanBoogie\Acme\SchemaBuilder\Writer;
 
 final class SchemaBuilderTest extends TestCase
@@ -21,7 +22,7 @@ final class SchemaBuilderTest extends TestCase
     public function test_build(): void
     {
         $actual = new SchemaBuilder()
-            ->add_serial('nid', primary: true)
+            ->add_serial('nid')
             ->add_boolean('is_active')
             ->add_boolean('is_featured', default: false)
             ->add_integer('rating_count')
@@ -84,7 +85,7 @@ final class SchemaBuilderTest extends TestCase
     public function test_use_record(): void
     {
         $expected = new SchemaBuilder()
-            ->add_serial('entry_id', primary: true)
+            ->add_serial('entry_id')
             ->belongs_to('writer_id', Writer::class, on_delete: OnDelete::Cascade)
             ->add_character('title')
             ->add_text('body', null: true)
@@ -95,6 +96,41 @@ final class SchemaBuilderTest extends TestCase
             ->build();
 
         $this->assertEquals($expected, $actual);
+    }
+
+    public function test_add_serial_makes_the_column_the_primary_key(): void
+    {
+        $actual = new SchemaBuilder()
+            ->add_serial('id')
+            ->build();
+
+        $this->assertSame('id', $actual->primary);
+    }
+
+    public function test_add_serial_can_be_part_of_a_multi_column_primary_key(): void
+    {
+        $actual = new SchemaBuilder()
+            ->add_integer('tenant_id', primary: true)
+            ->add_serial('ticket_id')
+            ->build();
+
+        $this->assertSame([ 'tenant_id', 'ticket_id' ], $actual->primary);
+    }
+
+    public function test_use_record_makes_a_serial_part_of_the_primary_key(): void
+    {
+        $actual = new SchemaBuilder(Ticket::class)
+            ->build();
+
+        $this->assertSame([ 'tenant_id', 'ticket_id' ], $actual->primary);
+    }
+
+    public function test_use_record_accepts_id_on_a_serial(): void
+    {
+        $actual = new SchemaBuilder(Writer::class)
+            ->build();
+
+        $this->assertSame('writer_id', $actual->primary);
     }
 
     public function test_use_record_ignores_parent_columns(): void
@@ -163,7 +199,7 @@ final class SchemaBuilderTest extends TestCase
         $this->expectException(InvalidSchema::class);
         $this->expectExceptionMessageIsOrContains("Column `entry_id` is already defined");
 
-        $builder->add_serial('entry_id', primary: true);
+        $builder->add_serial('entry_id');
     }
 
     public function test_add_index_fails_when_already_defined(): void
