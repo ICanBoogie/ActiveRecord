@@ -1325,12 +1325,14 @@ class Query implements IteratorAggregate
      *
      * @param ?string $tables When using a JOIN, `$tables` is used to specify the tables in which
      * records should be deleted. Default: The alias of queried model, only if at least one join
-     * clause has been defined using the {@link join()} method.
+     * clause has been defined using the {@link join()} method. It is required with an inherited
+     * model, whose records have rows in their parents' tables too.
      *
      * @todo-20140901: reflect on join to add the required tables by default, discarding tables
      * joined with the LEFT mode.
      *
-     * @throws LogicException if {@see group()} or {@see having()} was used.
+     * @throws LogicException if {@see group()} or {@see having()} was used, or if `$tables`
+     *     isn't specified with an inherited model.
      * @throws StatementNotValid if the statement fails.
      */
     public function delete(?string $tables = null): Statement
@@ -1338,6 +1340,12 @@ class Query implements IteratorAggregate
         // `HAVING` is only rendered with `GROUP BY`, ignoring it could delete every record.
         !$this->group && !$this->having
             or throw new LogicException("Deletions don't support group() nor having().");
+
+        $tables || !$this->model->parent
+            or throw new LogicException(
+                "Unable to delete, the rows of the parent tables of `{$this->model->name}` would remain."
+                . " Delete the records one at a time."
+            );
 
         if (!$tables && $this->joins_) {
             $tables = $this->quote_identifier($this->model->alias);

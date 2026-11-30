@@ -620,11 +620,14 @@ namespace App;
 Comment::where([ 'user_id' => 2 ])->delete();
 ```
 
-A `LogicException` is thrown when `group()` or `having()` was used.
+A `LogicException` is thrown when `group()` or `having()` was used. It's also thrown for an
+[inherited model](Relations.md#extending-another-record) when no table is passed to `delete()`,
+since the rows of its parent tables would remain. Only MySQL can delete from several tables,
+elsewhere delete such records one at a time, with their `delete()` method.
 
 On MySQL, the number of records to delete can be limited with `take()`, and tables can be joined to
 decide which records to delete. When tables are joined, the records are only deleted from the table
-of the query, unless other tables are specified:
+of the query, unless other tables are passed to `delete()`:
 
 <!-- doc-test: mysql -->
 ```php

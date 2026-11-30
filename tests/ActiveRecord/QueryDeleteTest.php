@@ -99,6 +99,61 @@ final class QueryDeleteTest extends DbTestCase
     }
 
     /**
+     * @param Closure(Query<Article>): Query<Article> $prepare
+     */
+    #[DataProvider('provide_a_query_of_an_inherited_model')]
+    public function test_an_inherited_model_is_refused_and_nothing_is_deleted(Closure $prepare): void
+    {
+        $query = $prepare($this->articles->query());
+
+        try {
+            $query->delete();
+
+            $this->fail("Expected LogicException");
+        } catch (LogicException $e) {
+            $this->assertStringContainsString("parent", $e->getMessage());
+        }
+
+        $actual = [ $this->articles->query()->count, $this->articles->parent?->query()->count ];
+
+        $this->assertSame([ 2, 2 ], $actual);
+    }
+
+    /**
+     * @return array<string, array{ Closure(Query<Article>): Query<Article> }>
+     */
+    public static function provide_a_query_of_an_inherited_model(): array
+    {
+        return [
+            "without conditions" => [ fn(Query $q) => $q ],
+            "with conditions" => [ fn(Query $q) => $q->where([ 'rating' => 1 ]) ],
+            "with a join" => [ fn(Query $q) => $q->join(record: Comment::class) ],
+        ];
+    }
+
+    public function test_the_tables_of_an_inherited_model_can_be_specified_on_mysql(): void
+    {
+        if ($this->articles->connection->driver_name !== 'mysql') {
+            $this->markTestSkipped("MySQL only");
+        }
+
+        $node = $this->articles->parent;
+        assert($node !== null);
+
+        $this->articles->query()
+            ->join(expression: "INNER JOIN {prefix}nodes AS node USING(nid)")
+            ->where([ 'rating' => 1 ])
+            ->delete('article, node');
+
+        $actual = [
+            $this->articles->query()->select('{alias}.nid')->all(PDO::FETCH_COLUMN),
+            $node->query()->count,
+        ];
+
+        $this->assertEquals([ [ $this->second ], 1 ], $actual);
+    }
+
+    /**
      * @return string[]
      */
     private function comment_bodies(): array
