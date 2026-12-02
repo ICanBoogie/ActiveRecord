@@ -61,7 +61,7 @@ final class QueryDeleteTest extends DbTestCase
     {
         $actual = $this->comments->where([ 'nid' => $this->first ])->delete();
 
-        $this->assertSame(2, $actual->affected_rows);
+        $this->assertSame(2, $actual);
         $this->assertSame([ "c" ], $this->comment_bodies());
     }
 
@@ -78,7 +78,7 @@ final class QueryDeleteTest extends DbTestCase
     {
         $actual = $this->comments->query()->delete();
 
-        $this->assertSame(3, $actual->affected_rows);
+        $this->assertSame(3, $actual);
     }
 
     /**

@@ -1353,12 +1353,14 @@ class Query implements IteratorAggregate
      * @todo-20140901: reflect on join to add the required tables by default, discarding tables
      * joined with the LEFT mode.
      *
+     * @return int The number of deleted rows.
+     *
      * @throws LogicException if {@see group()} or {@see having()} was used, if {@see where()}
      *     was called but its conditions filter nothing, or if `$tables` isn't specified with an
      *     inherited model.
      * @throws StatementNotValid if the statement fails.
      */
-    public function delete(?string $tables = null): Statement
+    public function delete(?string $tables = null): int
     {
         $this->assert_conditions_filter();
 
@@ -1381,7 +1383,7 @@ class Query implements IteratorAggregate
             . ' AS ' . $this->quote_identifier($this->model->alias)
             . $this->render_main();
 
-        return $this->model->execute($query, $this->args);
+        return $this->model->execute($query, $this->args)->affected_rows;
     }
 
     /**
@@ -1393,13 +1395,15 @@ class Query implements IteratorAggregate
      * @param array<non-empty-string, mixed> $values Where _key_ is a column of the table of the
      *     queried model, columns of parent tables can't be updated.
      *
+     * @return int The number of updated rows. MySQL only counts the rows whose values changed.
+     *
      * @throws LogicException if there's no value, if a column isn't in the table, if the
      *     conditions use named placeholders, if {@see where()} was called but its conditions filter
      *     nothing, or if {@see join()}, {@see group()}, {@see having()}, {@see order()},
      *     {@see skip()}, or {@see take()} was used.
      * @throws StatementNotValid if the statement fails.
      */
-    public function update(array $values): Statement
+    public function update(array $values): int
     {
         $this->assert_conditions_filter();
 
@@ -1431,7 +1435,7 @@ class Query implements IteratorAggregate
 
         $args = array_map($this->model->connection->driver->cast_value(...), array_values($values));
 
-        return $this->model->execute($query, [ ...$args, ...$this->conditions_args_ ]);
+        return $this->model->execute($query, [ ...$args, ...$this->conditions_args_ ])->affected_rows;
     }
 
     #

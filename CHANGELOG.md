@@ -36,8 +36,7 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - Added `Query::count_by_column()`, which returns the number of records for each value of a column.
 - Added `Query::update()`, which updates the records matching the conditions with a single
   statement, e.g. `Comment::where([ 'user_id' => 2 ])->update([ 'user_id' => 1 ])`.
-- Added `Statement::$affected_rows`, the number of rows affected by a statement, e.g.
-  `Comment::where([ 'user_id' => 2 ])->delete()->affected_rows`.
+- Added `Statement::$affected_rows`, the number of rows affected by a statement.
 - Added `Query::includes()` to preload belongs-to, has-one and has-many relations, with one query
   per relation, on the records fetched by `all()`, `records()`, `record()`, their properties, and
   iteration, e.g. `Comment::query()->includes('user')`. `Relation::preload()` does it for records
@@ -92,6 +91,8 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - Iterating over a query stays within the limits of `take()`, which was ignored.
 - `Query::delete()` throws `LogicException` if `where()` was called but filters nothing, as with
   `where([])` or `where([ '!nid' => [] ])`, which removed every record. `update()` does too.
+- `Query::delete()` returns the number of deleted rows instead of a `Statement`. `Query::update()`
+  returns the number of updated rows.
 - `Query::delete()` throws `LogicException` if `group()` or `having()` was used. `having()` without
   `group()` was ignored, so every matching record was removed.
 - `Query::delete()` throws `LogicException` with an inherited model, unless `$tables` is specified:

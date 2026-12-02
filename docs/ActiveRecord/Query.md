@@ -600,15 +600,15 @@ A `LogicException` is thrown for a column that isn't in the table, when there's 
 conditions use named placeholders, and when `join()`, `group()`, `having()`, `order()`, `skip()`,
 or `take()` was used, `take(0)` included.
 
-`update()` returns the statement, its `affected_rows` property is the number of affected rows.
-MySQL only counts the rows whose values changed.
+`update()` returns the number of affected rows. MySQL only counts the rows whose values changed.
+This makes an atomic claim possible: the update affects one row only for the caller that won.
 
 ```php
 <?php
 
 namespace App;
 
-$count = Comment::where([ 'user_id' => 2 ])->update([ 'user_id' => 1 ])->affected_rows; // 1
+$count = Comment::where([ 'user_id' => 2 ])->update([ 'user_id' => 1 ]); // 1
 ```
 
 
@@ -622,8 +622,10 @@ The records matching a query can be deleted using the `delete()` method:
 
 namespace App;
 
-Comment::where([ 'user_id' => 2 ])->delete();
+$count = Comment::where([ 'user_id' => 2 ])->delete();
 ```
+
+`delete()` returns the number of deleted rows.
 
 The table is aliased, so a condition that names it must use the alias, or `{alias}`.
 

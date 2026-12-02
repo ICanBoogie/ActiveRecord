@@ -63,7 +63,7 @@ final class QueryUpdateTest extends DbTestCase
     {
         $actual = $this->comments->where([ 'nid' => $this->first ])->update([ 'nid' => $this->second ]);
 
-        $this->assertSame(2, $actual->affected_rows);
+        $this->assertSame(2, $actual);
         $this->assertSame(
             [ "a" => $this->second, "b" => $this->second, "c" => $this->second ],
             $this->comment_nids()
@@ -83,7 +83,7 @@ final class QueryUpdateTest extends DbTestCase
     {
         $actual = $this->comments->query()->update([ 'body' => "z" ]);
 
-        $this->assertSame(3, $actual->affected_rows);
+        $this->assertSame(3, $actual);
     }
 
     /**
@@ -183,7 +183,7 @@ final class QueryUpdateTest extends DbTestCase
     {
         $actual = $this->comments->query()->take(1)->take(null)->skip(0)->update([ 'body' => "z" ]);
 
-        $this->assertSame(3, $actual->affected_rows);
+        $this->assertSame(3, $actual);
     }
 
     public function test_an_update_without_values_is_refused(): void
@@ -223,6 +223,18 @@ final class QueryUpdateTest extends DbTestCase
         $this->expectExceptionMessage("`title`");
 
         $this->articles->query()->update([ 'title' => "z" ]);
+    }
+
+    public function test_only_the_first_of_two_claims_updates_the_record(): void
+    {
+        $id = $this->comments->query()->select('comment_id')->where([ 'body' => "a" ])->rc;
+
+        $first = $this->comments->where([ 'comment_id' => $id, 'body' => "a" ])->update([ 'body' => "claimed" ]);
+        $second = $this->comments->where([ 'comment_id' => $id, 'body' => "a" ])->update([ 'body' => "claimed" ]);
+
+        $this->assertSame(1, $first);
+        $this->assertSame(0, $second);
+        $this->assertSame([ "claimed", "b", "c" ], array_keys($this->comment_nids()));
     }
 
     /**
