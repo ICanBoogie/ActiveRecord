@@ -317,6 +317,7 @@ final class ConfigBuilder implements Builder
                 primary: $schema->primary,
                 indexes: $schema->indexes,
                 foreign_keys: $foreign_keys,
+                comments: $schema->comments,
             );
         }
     }

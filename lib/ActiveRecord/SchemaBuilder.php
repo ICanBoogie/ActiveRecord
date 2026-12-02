@@ -9,6 +9,7 @@ use ICanBoogie\ActiveRecord\Schema\Blob;
 use ICanBoogie\ActiveRecord\Schema\Boolean;
 use ICanBoogie\ActiveRecord\Schema\Character;
 use ICanBoogie\ActiveRecord\Schema\Column;
+use ICanBoogie\ActiveRecord\Schema\Comment;
 use ICanBoogie\ActiveRecord\Schema\Date;
 use ICanBoogie\ActiveRecord\Schema\DateTime;
 use ICanBoogie\ActiveRecord\Schema\Decimal;
@@ -46,6 +47,11 @@ final class SchemaBuilder
     private array $indexes = [];
 
     /**
+     * @var array<non-empty-string, string>
+     */
+    private array $comments = [];
+
+    /**
      * @param class-string<ActiveRecord>|null $record_class
      *     The initial schema is configured from the {@see ActiveRecord} class, when it is provided.
      *
@@ -70,6 +76,7 @@ final class SchemaBuilder
 
         $this->assert_primary();
         $this->assert_indexes();
+        $this->assert_comments();
 
         $primary = match (count($this->primary)) {
             0 => null,
@@ -80,7 +87,8 @@ final class SchemaBuilder
         return new Schema(
             columns: $columns,
             primary: $primary,
-            indexes: $this->indexes
+            indexes: $this->indexes,
+            comments: $this->comments,
         );
     }
 
@@ -605,6 +613,17 @@ final class SchemaBuilder
     }
 
     /**
+     * Asserts that the columns used by the comments exist.
+     */
+    private function assert_comments(): void
+    {
+        foreach (array_keys($this->comments) as $column) {
+            isset($this->columns[$column])
+            or $this->error("The column `$column`, used by a comment, is not defined");
+        }
+    }
+
+    /**
      * @param class-string<ActiveRecord> $activerecord_class
      */
     private function use_record(string $activerecord_class): void
@@ -643,6 +662,10 @@ final class SchemaBuilder
                 // Keyed by name, because a property can have both attributes.
                 if ($attribute instanceof Id || $attribute instanceof Serial) {
                     $ids[$name] = $name;
+                }
+
+                if ($attribute instanceof Comment) {
+                    $this->comments[$name] = $attribute->comment;
                 }
             }
         }

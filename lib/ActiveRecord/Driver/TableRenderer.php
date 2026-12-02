@@ -17,6 +17,7 @@ use ICanBoogie\ActiveRecord\Schema\Time;
 use ICanBoogie\ActiveRecord\Schema\Timestamp;
 use RuntimeException;
 
+use function array_filter;
 use function implode;
 use function in_array;
 use function is_numeric;
@@ -41,13 +42,27 @@ abstract class TableRenderer
         $sep2 = $table_constraints ? "\n" : '';
         $table_options = implode(" ", $this->render_table_options());
         $sep3 = $table_options ? " " : "";
-        $create_index = $this->render_create_index($schema, $prefixed_table_name);
-        $sep4 = $create_index ? "\n\n" : '';
+        $statements = implode("\n\n", array_filter([
+            $this->render_create_index($schema, $prefixed_table_name),
+            $this->render_comments($schema, $prefixed_table_name),
+        ]));
+        $sep4 = $statements ? "\n\n" : '';
 
         return <<<SQL
         CREATE TABLE $prefixed_table_name (
-        $column_defs$sep1$table_constraints$sep2)$sep3$table_options;$sep4$create_index
+        $column_defs$sep1$table_constraints$sep2)$sep3$table_options;$sep4$statements
         SQL;
+    }
+
+    /**
+     * Renders the statements that follow the table creation to comment its columns.
+     *
+     * The default implementation renders nothing: engines that comment columns in the column definition
+     * don't need it, and engines that can't comment columns ignore the comments.
+     */
+    protected function render_comments(Schema $schema, string $prefixed_table_name): string
+    {
+        return '';
     }
 
     /**

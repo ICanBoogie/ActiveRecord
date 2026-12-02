@@ -10,6 +10,8 @@ use ICanBoogie\ActiveRecord\SchemaBuilder;
 use LogicException;
 use PHPUnit\Framework\TestCase;
 use stdClass;
+use Test\ICanBoogie\Acme\SchemaBuilder\CommentWithoutColumn;
+use Test\ICanBoogie\Acme\SchemaBuilder\Commented;
 use Test\ICanBoogie\Acme\SchemaBuilder\Entry;
 use Test\ICanBoogie\Acme\SchemaBuilder\EntryRevision;
 use Test\ICanBoogie\Acme\SchemaBuilder\NoAttributes;
@@ -264,6 +266,25 @@ final class SchemaBuilderTest extends TestCase
         $this->expectExceptionMessageIsOrContains(
             "The column `id`, used as primary key, is not defined (record `" . PrimaryWithoutColumn::class . "`)"
         );
+        $builder->build();
+    }
+
+    public function test_use_record_collects_comments(): void
+    {
+        $actual = new SchemaBuilder(Commented::class)
+            ->build()
+            ->comments;
+
+        $this->assertSame([ 'id' => "The identifier", 'title' => "The title" ], $actual);
+    }
+
+    public function test_build_fails_when_comment_is_not_on_a_column(): void
+    {
+        $builder = new SchemaBuilder(CommentWithoutColumn::class)
+            ->add_boolean('is_active');
+
+        $this->expectException(InvalidSchema::class);
+        $this->expectExceptionMessageIsOrContains("The column `id`, used by a comment, is not defined");
         $builder->build();
     }
 

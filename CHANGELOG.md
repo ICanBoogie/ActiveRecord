@@ -27,6 +27,8 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
   `Schema::$foreign_keys`, and `ModelInstaller::install()` creates referenced tables first.
 - Added `Connection::transaction()` to run a callback in a transaction, or in a savepoint when a transaction is
   already active, so that a nested failure only rolls back its own work. `Table` uses it to save records.
+- Added the `#[Comment]` attribute to comment columns, e.g. `#[Character(32), Comment("Login name")]`. Comments are
+  exposed as `Schema::$comments`, rendered by MySQL and PostgreSQL, and ignored by SQLite.
 - Added `RelationCollection::columns_to()`, `RelationNotFound`, and `AmbiguousRelation`.
 - Added `RelationCollection::resolve()`, which finds a relation on a model or its parents, as the getter
   of a record does, and throws `RelationNotDefined` if there's none.
@@ -89,10 +91,10 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - `take(0)` takes no row instead of being ignored: `all()` and `records()` return nothing, and
   `delete()` doesn't remove every record.
 - Iterating over a query stays within the limits of `take()`, which was ignored.
-- `Query::delete()` throws `LogicException` if `where()` was called but filters nothing, as with
-  `where([])` or `where([ '!nid' => [] ])`, which removed every record. `update()` does too.
 - `Query::delete()` returns the number of deleted rows instead of a `Statement`. `Query::update()`
   returns the number of updated rows.
+- `Query::delete()` throws `LogicException` if `where()` was called but filters nothing, as with
+  `where([])` or `where([ '!nid' => [] ])`, which removed every record. `update()` does too.
 - `Query::delete()` throws `LogicException` if `group()` or `having()` was used. `having()` without
   `group()` was ignored, so every matching record was removed.
 - `Query::delete()` throws `LogicException` with an inherited model, unless `$tables` is specified:

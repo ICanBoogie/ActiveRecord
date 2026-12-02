@@ -117,6 +117,23 @@ final class TableRendererForSQLiteTest extends TestCase
         ];
     }
 
+    public function test_render_ignores_comments(): void
+    {
+        $columns = [
+            'id' => new Serial(),
+            'title' => new Character(32),
+        ];
+
+        $renderer = new TableRendererForSQLite();
+        $expected = $renderer->render(new Schema($columns, primary: 'id'), 'tblSample');
+        $actual = $renderer->render(
+            new Schema($columns, primary: 'id', comments: [ 'title' => "The title" ]),
+            'tblSample'
+        );
+
+        $this->assertSame($expected, $actual);
+    }
+
     /**
      * @return array<array{ Schema, string }>
      */

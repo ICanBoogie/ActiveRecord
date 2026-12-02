@@ -70,6 +70,44 @@ final class TableRendererForPostgreSQLTest extends TestCase
         SQL, $actual);
     }
 
+    public function test_render_comments(): void
+    {
+        $schema = new Schema(
+            columns: [
+                'id' => new Serial(),
+                'title' => new Character(32),
+                'body' => new Text(),
+            ],
+            primary: 'id',
+            indexes: [ new Index('title', name: 'idx_title') ],
+            comments: [
+                'id' => "Identifier",
+                'title' => "It's the title",
+            ],
+        );
+
+        $renderer = new TableRendererForPostgreSQL('prefix_');
+        $actual = $renderer->render($schema, 'prefix_books');
+
+        $this->assertEquals(
+            <<<SQL
+        CREATE TABLE prefix_books (
+        id SERIAL NOT NULL,
+        title VARCHAR(32) NOT NULL,
+        body TEXT NOT NULL,
+
+        PRIMARY KEY (id)
+        );
+
+        CREATE INDEX idx_title ON prefix_books (title);
+
+        COMMENT ON COLUMN prefix_books.id IS 'Identifier';
+        COMMENT ON COLUMN prefix_books.title IS 'It''s the title';
+        SQL,
+            $actual
+        );
+    }
+
     /**
      * @return array<array{ Schema, string }>
      */

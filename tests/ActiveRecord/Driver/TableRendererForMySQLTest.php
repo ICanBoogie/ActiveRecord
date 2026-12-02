@@ -73,6 +73,38 @@ final class TableRendererForMySQLTest extends TestCase
         );
     }
 
+    public function test_render_comments(): void
+    {
+        $schema = new Schema(
+            columns: [
+                'id' => new Serial(),
+                'title' => new Character(32),
+                'body' => new Text(),
+            ],
+            primary: 'id',
+            comments: [
+                'id' => "Identifier",
+                'title' => "It's the \\ title",
+            ],
+        );
+
+        $renderer = new TableRendererForMySQL();
+        $actual = $renderer->render($schema, 'tblSample');
+
+        $this->assertEquals(
+            <<<SQL
+        CREATE TABLE tblSample (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Identifier',
+        title VARCHAR(32) NOT NULL COMMENT 'It''s the \\\\ title',
+        body TEXT NOT NULL,
+
+        PRIMARY KEY (id)
+        ) COLLATE utf8_general_ci;
+        SQL,
+            $actual
+        );
+    }
+
     /**
      * @return array<array{ Schema, string }>
      */

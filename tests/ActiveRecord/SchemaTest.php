@@ -3,6 +3,7 @@
 namespace Test\ICanBoogie\ActiveRecord;
 
 use ICanBoogie\ActiveRecord\Schema;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Test\ICanBoogie\Acme\Location;
@@ -204,6 +205,17 @@ final class SchemaTest extends TestCase
             ]
 
         ];
+    }
+
+    public function test_comment_on_undefined_column_is_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage("The column `madonna`, used by a comment, is not defined");
+
+        new Schema(
+            columns: [ 'id' => new Schema\Serial() ],
+            comments: [ 'madonna' => "Material girl" ],
+        );
     }
 
     public function test_from(): void

@@ -26,6 +26,7 @@ readonly class Schema
      *     primary: non-empty-string|non-empty-array<non-empty-string>|null,
      *     indexes: array<Index>,
      *     foreign_keys: array<ForeignKey>,
+     *     comments?: array<non-empty-string, string>,
      *  } $an_array
      */
     public static function __set_state(array $an_array): self
@@ -54,13 +55,22 @@ readonly class Schema
      * @param array<Index> $indexes
      * @param array<ForeignKey> $foreign_keys
      *     Usually resolved by {@see ConfigBuilder} from {@see BelongsTo} columns.
+     * @param array<non-empty-string, string> $comments
+     *     Comments of the columns, where _key_ is the name of a column. Usually defined with
+     *     {@see Schema\Comment}.
      */
     public function __construct(
         public array $columns,
         public string|array|null $primary = null,
         public array $indexes = [],
         public array $foreign_keys = [],
+        public array $comments = [],
     ) {
+        foreach ($comments as $name => $comment) {
+            isset($columns[$name])
+            or throw new InvalidArgumentException("The column `$name`, used by a comment, is not defined");
+        }
+
         foreach ($columns as $name => $column) {
             // (double-checking)
             // @phpstan-ignore-next-line

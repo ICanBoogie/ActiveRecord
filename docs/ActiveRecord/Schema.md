@@ -171,6 +171,16 @@ the builder, use `add_index()`. An index can be unique, and can be named, for in
 
 
 
+## Comments
+
+The [Comment][] attribute documents a column in the database, e.g. `#[Character(32), Comment("Login name")]`.
+Comments are available as `Schema::$comments`, where _key_ is the name of a column. MySQL renders them in the
+column definition (`COMMENT '...'`), PostgreSQL with `COMMENT ON COLUMN` statements after the table is
+created. SQLite can't comment columns, so it ignores them. The attribute is only read on record properties:
+the builder methods don't have a `comment` parameter.
+
+
+
 ## Custom columns
 
 A custom column extends one of the column attributes, and configures it in its constructor. The
@@ -203,6 +213,7 @@ final readonly class Uuid extends Character
 [Blob]:             ../../lib/ActiveRecord/Schema/Blob.php
 [Boolean]:          ../../lib/ActiveRecord/Schema/Boolean.php
 [Character]:        ../../lib/ActiveRecord/Schema/Character.php
+[Comment]:          ../../lib/ActiveRecord/Schema/Comment.php
 [Date]:             ../../lib/ActiveRecord/Schema/Date.php
 [DateTime]:         ../../lib/ActiveRecord/Schema/DateTime.php
 [Decimal]:          ../../lib/ActiveRecord/Schema/Decimal.php

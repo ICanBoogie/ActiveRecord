@@ -12,6 +12,8 @@ use ICanBoogie\ActiveRecord\Schema\Serial;
 use ICanBoogie\ActiveRecord\Schema\Text;
 use InvalidArgumentException;
 
+use function implode;
+
 /**
  * @link https://www.sqlite.org/lang_createtable.html
  */
@@ -93,6 +95,22 @@ final class TableRendererForPostgreSQL extends TableRenderer
         $default = parent::render_default($column);
 
         return $this->is_current_keyword($default) ? "($default)" : $default;
+    }
+
+    /**
+     * PostgreSQL doesn't comment columns in their definition.
+     *
+     * @link https://www.postgresql.org/docs/current/sql-comment.html
+     */
+    protected function render_comments(Schema $schema, string $prefixed_table_name): string
+    {
+        $statements = [];
+
+        foreach ($schema->comments as $name => $comment) {
+            $statements[] = "COMMENT ON COLUMN $prefixed_table_name.$name IS " . $this->quote_string($comment) . ";";
+        }
+
+        return implode("\n", $statements);
     }
 
     protected function render_table_options(): array

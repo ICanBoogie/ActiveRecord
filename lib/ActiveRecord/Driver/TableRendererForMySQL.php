@@ -38,10 +38,20 @@ final class TableRendererForMySQL extends TableRenderer
             $type = $this->render_type_name($column);
             $constraint = $this->render_column_constraint($column, $this->needs_unique_constraint($schema, $name));
 
-            $render[] = "$name $type $constraint";
+            $render[] = "$name $type $constraint" . $this->render_column_comment($schema, $name);
         }
 
         return $render;
+    }
+
+    /**
+     * @param non-empty-string $name
+     */
+    private function render_column_comment(Schema $schema, string $name): string
+    {
+        return isset($schema->comments[$name])
+            ? " COMMENT " . $this->quote_string($schema->comments[$name])
+            : '';
     }
 
     protected function render_type_name(Column $column): string
