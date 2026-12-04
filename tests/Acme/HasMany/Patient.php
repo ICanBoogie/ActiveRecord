@@ -12,6 +12,7 @@ use ICanBoogie\ActiveRecord\Schema\Serial;
 /**
  * @property-read Query<Physician> $physicians
  * @property-read Query<Appointment> $appointments
+ * @property-read list<Appointment> $appointments_loaded
  */
 #[HasMany(Appointment::class, foreign_key: 'patient_id')]
 #[HasMany(Physician::class, through: Appointment::class)]

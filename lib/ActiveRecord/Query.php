@@ -14,6 +14,7 @@ use function array_map;
 use function array_merge;
 use function array_shift;
 use function count;
+use function explode;
 use function func_get_args;
 use function func_num_args;
 use function implode;
@@ -167,7 +168,7 @@ class Query implements IteratorAggregate
     /**
      * The relations to preload on the fetched records, by name.
      *
-     * @var array<string, Relation>
+     * @var array<string, IncludedRelation>
      */
     private array $includes = [];
 
@@ -879,23 +880,63 @@ class Query implements IteratorAggregate
      * }
      * ```
      *
-     * @param non-empty-string ...$relations Names of relations, as declared on the model or its parents.
+     * A dot continues with a relation of the related model, one query per relation whatever the
+     * number of records:
+     *
+     * ```php
+     * foreach ($shares->query()->includes('note.user_game')->records as $share) {
+     *     echo $share->note->user_game->name; // no query
+     * }
+     * ```
+     *
+     * @param non-empty-string ...$relations Names of relations, as declared on the model or its parents, joined
+     *     with dots to go through the related models.
      *
      * @return $this
      *
-     * @throws RelationNotDefined if a relation isn't defined.
+     * @throws RelationNotDefined if a relation isn't defined on the model of its level.
      * @throws RelationNotPreloadable if a relation can't be preloaded, see {@see Relation::is_preloadable()}.
      */
     public function includes(string ...$relations): static
     {
-        foreach ($relations as $name) {
-            $relation = $this->model->relations->resolve($name);
-            $relation->is_preloadable() or throw new RelationNotPreloadable($relation);
-
-            $this->includes[$name] = $relation;
+        foreach ($relations as $path) {
+            $this->include_path($path);
         }
 
         return $this;
+    }
+
+    /**
+     * Resolves every relation of a path before adding any, so that a mistake leaves the query as it was.
+     */
+    private function include_path(string $path): void
+    {
+        $model = $this->model;
+        $resolved = [];
+
+        foreach (explode('.', $path) as $name) {
+            $name !== '' or throw new RelationNotDefined($path, $model->relations);
+
+            $relation = $model->relations->resolve($name);
+            $relation->is_preloadable() or throw new RelationNotPreloadable($relation);
+
+            $resolved[] = [ $name, $relation ];
+            $model = $relation->resolve_related_model();
+        }
+
+        $siblings = &$this->includes;
+
+        foreach ($resolved as [ $name, $relation ]) {
+            $included = $siblings[$name] ??= new IncludedRelation($relation);
+            $siblings = &$included->children;
+        }
+    }
+
+    public function __clone(): void
+    {
+        foreach ($this->includes as $name => $included) {
+            $this->includes[$name] = clone $included;
+        }
     }
 
     /**
@@ -998,8 +1039,8 @@ class Query implements IteratorAggregate
         /** @var ActiveRecord[] $owners */
         $owners = $this->execute()->all(...$fetch_mode);
 
-        foreach ($this->includes as $relation) {
-            $relation->preload($owners);
+        foreach ($this->includes as $included) {
+            $included->preload($owners);
         }
 
         return $owners;

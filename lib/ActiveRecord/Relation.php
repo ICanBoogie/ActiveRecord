@@ -7,9 +7,12 @@ use ICanBoogie\Prototype;
 use WeakMap;
 
 use function array_pop;
+use function array_values;
 use function explode;
+use function is_array;
 use function is_int;
 use function is_string;
+use function spl_object_id;
 
 /**
  * Representation of a relation.
@@ -73,11 +76,42 @@ abstract readonly class Relation
      *
      * @param ActiveRecord[] $records The owners.
      *
+     * @return list<ActiveRecord> The related records of all the owners, see {@see loaded()}. They are the
+     *     owners of the next level when relations are nested.
+     *
      * @throws RelationNotPreloadable if the relation can't be preloaded, see {@see is_preloadable()}.
      */
-    public function preload(array $records): void
+    public function preload(array $records): array
     {
         throw new RelationNotPreloadable($this);
+    }
+
+    /**
+     * Returns the records that the relation has loaded for the owners, whether {@see preload()} just
+     * did it or earlier. It is what {@see preload()} returns.
+     *
+     * Owners that don't have the relation loaded, or whose entry is stale, contribute nothing.
+     * A record related to many owners is returned once, and the lists of a has-many are flattened.
+     *
+     * @param ActiveRecord[] $records The owners.
+     *
+     * @return list<ActiveRecord>
+     */
+    public function loaded(array $records): array
+    {
+        $related = [];
+
+        foreach ($records as $record) {
+            if (!$this->has_loaded($record, $value) || $value === null) {
+                continue;
+            }
+
+            foreach (is_array($value) ? $value : [ $value ] as $related_record) {
+                $related[spl_object_id($related_record)] = $related_record;
+            }
+        }
+
+        return array_values($related);
     }
 
     /**
@@ -149,9 +183,13 @@ abstract readonly class Relation
     /**
      * Resolve the related model.
      *
+     * Public for {@see Query::includes()}, which resolves the relations of a path through the related models.
+     *
+     * @internal
+     *
      * @return Model<*>
      */
-    protected function resolve_related_model(): Model
+    public function resolve_related_model(): Model
     {
         return $this->model_for_activerecord($this->related);
     }

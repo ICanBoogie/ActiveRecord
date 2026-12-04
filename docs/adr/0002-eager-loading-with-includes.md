@@ -91,7 +91,7 @@ would add a second trigger, and a second semantic, for no gain. Ignoring it is h
 other computations don't hydrate records, so they ignore it too.
 
 **Preloading is a method of the relation.** `Relation` gets
-`preload(array $records): void`, next to `__invoke()`, because it is the class that knows
+`preload(array $records): array`, next to `__invoke()`, because it is the class that knows
 `local_key`, `foreign_key`, and `as`. For `BelongsTo`, it collects the distinct local keys, runs one
 query on the related model filtered on them (`where([ $foreign_key => $keys ])`, which renders an
 `IN (...)`), and attaches each record to its owner. `HasOne` does the same grouped on the foreign
@@ -171,11 +171,10 @@ exact-match philosophy of [ADR 0001](0001-custom-columns-with-into-column.md): a
 The includes are a plain array on the query, so that `clone`, which `one()` and `getIterator()`
 rely on, copies them.
 
-**First scope: `belongs_to` and `has_one`**, single level. They return a record, so the loaded
+**First scope: `belongs_to` and `has_one`.** They return a record, so the loaded
 value and the lazy value have the same type, and the contract of the getter doesn't change.
-`has_many`, the `through` variants, and nested includes were left out of it, see below. `includes()`
-refuses the relations with `RelationNotPreloadable`, and a nested name such as `'school.region'`
-isn't a relation name, so it fails with `RelationNotDefined`.
+`has_many` and the `through` variants were left out of it, see below. `includes()`
+refuses the relations with `RelationNotPreloadable`.
 
 **Second scope: `has_many` without `through`.** A `has_many` getter returns a `Query` that callers
 chain, which a list of loaded records can't be. Its getter doesn't change: `$post->comments` is
@@ -186,6 +185,27 @@ was preloaded for the record, or the entry is stale, it fetches the list with th
 relation, so it is safe to call whatever the way the record was fetched, and a relation `through`
 a pivot, which can't be preloaded, has the getter too. A preloaded relation that is read with
 `$post->comments` instead still queries: the N+1 only goes away for the code that reads the list.
+
+**Third scope: nested includes.** A dot in a name goes through the related model:
+`includes('note.user_game')` preloads `note` on the records, then `user_game` on the notes that were
+loaded. Without it, the caller preloads the second level by hand, with
+`$model->relations->resolve('user_game')->preload($notes)`, and has to hold the intermediate records.
+
+- `includes()` splits the name on dots and resolves each segment with `RelationCollection::resolve()`
+  on the model that precedes it, which `Relation::resolve_related_model()` gives, public for that.
+  A segment is looked up on the declared related model and its parents: a relation that exists only
+  on a subclass of the related record is `RelationNotDefined`, as `resolve()` can't know which
+  subclass will be fetched. Every segment must be preloadable, a `has_many` can be at any level, and
+  nothing is added to the query unless the whole path is valid.
+- The query keeps a tree, one `IncludedRelation` per relation, instead of a flat map, so that paths
+  with a shared prefix, `'note.user_game', 'note.location'`, load the prefix once. `clone` copies
+  the tree, otherwise a clone that adds a path would change the original.
+- `preload()` returns the records that the relation holds for the owners, and they are the owners of
+  the next level: each related record once, the lists of a `has_many` flattened, and the ones that
+  were loaded before the call included. It returns what `Relation::loaded()` gives, which stays
+  public to read it without preloading. `preload()` isn't in a release yet, so changing its return
+  type from `void` breaks no subclass. A level with no records stops its branch, with no query.
+- The cost is one query per relation of the tree, whatever the number of records.
 
 **Implementation notes.** What the implementation settled differently, or in more detail, than
 the sketches above:
@@ -303,8 +323,8 @@ Negative:
   The storage and `preload()` don't change.
 - `through` relations need preloading. The pivot key has to be selected to tell which owner a
   record belongs to.
-- Nested includes are needed (`'school.region'`). The relation names would be resolved through the
-  related model, and the preload run per level.
+- Nested includes need a relation that only a subclass of the related record declares. The path
+  would have to name the subclass, or be resolved from the records that were loaded.
 - A `JOIN` based `eager_load` is wanted, for a `belongs_to` filtered on the related table.
 - Callers keep hitting the N+1 because the query site can't know what will be read. Then add
   automatic loading, opt-in per query, per model, or in the config, never on by default. Cap the

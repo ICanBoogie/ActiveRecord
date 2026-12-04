@@ -44,6 +44,10 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
   iteration, e.g. `Comment::query()->includes('user')`. `Relation::preload()` does it for records
   you already have.
   Relations that can't be preloaded, i.e. the ones through a pivot, throw `RelationNotPreloadable`.
+  A dot goes through the related models, e.g. `includes('article.user')`, with one query per relation.
+  `Relation::preload()` returns the related records of the owners, and `Relation::loaded()` returns them
+  without preloading.
+- `Relation::resolve_related_model()` is public.
 - A belongs-to getter keeps the record it loaded: reading `$comment->user` again runs no query and returns the same
   object. Assigning another value to the foreign key loads the new record on the next read.
 - Added the `{name}_loaded` getter to has-many relations, e.g. `$article->comments_loaded`. It

@@ -394,7 +394,7 @@ once per batch. Comments of the same user share the same `User` instance.
   `through` a pivot. `includes()` throws a [RelationNotPreloadable][] exception for the other
   ones, instead of leaving you with the queries that you wanted to avoid, and a
   [RelationNotDefined][] exception for a name that isn't a relation of the model or of its parents.
-  The relations are named one level at a time: `'user.country'` isn't supported.
+- A dot continues with a relation of the related model, see [below](#preloading-nested-relations).
 - A has-one relation without a related record is loaded as `null`.
 - A has-many getter returns a `Query`, which can't hold records. The preloaded records are read
   with the `_loaded` getter, see [below](#reading-a-preloaded-has-many).
@@ -405,6 +405,32 @@ once per batch. Comments of the same user share the same `User` instance.
 - `one()`, `count()` and the other aggregates ignore the relations.
   `all()` throws a `LogicException` if they're included and the fetch mode doesn't create records,
   e.g. with `select()`, since there is no record to attach them to.
+
+### Preloading nested relations
+
+A dot goes through the related model: `'article.user'` preloads the article of each comment, then
+the user of each of these articles. Each relation of the path is one query, however many records
+there are. A has-many can be part of the path, the next level then continues with all the records
+of all the lists.
+
+<!-- doc-test: skip: needs saved records -->
+```php
+<?php
+
+namespace App;
+
+$comments = Comment::query()->includes('article.user', 'user');
+
+foreach ($comments as $comment) {
+    echo "{$comment->user->username} commented on {$comment->article->title}, "
+        . "by {$comment->article->user->username}.\n"; // no query
+}
+```
+
+Paths that share a prefix load it once. Every relation of the path is validated when `includes()`
+is called, against the model that precedes it, and a path that is refused doesn't change the
+query. Only the relations declared on the related model, or on its parents, can be named: a
+relation that exists only on a subclass of the related record isn't found.
 
 ### Reading a preloaded has-many
 

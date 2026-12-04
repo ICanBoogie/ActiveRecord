@@ -83,7 +83,7 @@ abstract readonly class HasRelation extends Relation
      * @inheritdoc
      */
     #[\Override]
-    public function preload(array $records): void
+    public function preload(array $records): array
     {
         $this->is_preloadable() or throw new RelationNotPreloadable($this);
 
@@ -100,7 +100,7 @@ abstract readonly class HasRelation extends Relation
         }
 
         if (!$owners_by_key) {
-            return;
+            return $this->loaded($records);
         }
 
         $by_key = [];
@@ -124,6 +124,8 @@ abstract readonly class HasRelation extends Relation
                 $this->set_loaded($owner, $loaded);
             }
         }
+
+        return $this->loaded($records);
     }
 
     /**

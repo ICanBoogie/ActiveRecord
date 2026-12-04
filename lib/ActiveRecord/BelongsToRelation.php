@@ -62,7 +62,7 @@ final readonly class BelongsToRelation extends Relation
      * @inheritdoc
      */
     #[\Override]
-    public function preload(array $records): void
+    public function preload(array $records): array
     {
         $owners_by_key = [];
 
@@ -77,7 +77,7 @@ final readonly class BelongsToRelation extends Relation
         }
 
         if (!$owners_by_key) {
-            return;
+            return $this->loaded($records);
         }
 
         $related = $this->resolve_related_model()
@@ -91,6 +91,8 @@ final readonly class BelongsToRelation extends Relation
                 $this->set_loaded($owner, $related_record);
             }
         }
+
+        return $this->loaded($records);
     }
 
     /**
