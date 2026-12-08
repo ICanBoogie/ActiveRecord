@@ -13,6 +13,7 @@ use PDO;
 use PDOException;
 use Pdo\Mysql;
 use RuntimeException;
+use SensitiveParameterValue;
 use Throwable;
 
 use function array_splice;
@@ -69,6 +70,13 @@ class Connection
     private ?PDO $established_pdo = null;
 
     /**
+     * The definition, wrapped to keep its password out of `var_export()` and array casts.
+     *
+     * @var SensitiveParameterValue<ConnectionDefinition>
+     */
+    private readonly SensitiveParameterValue $definition;
+
+    /**
      * Number of savepoints alive, used to name them.
      */
     private int $savepoint_depth = 0;
@@ -94,9 +102,9 @@ class Connection
      * @link http://www.php.net/manual/en/pdo.construct.php
      * @link http://dev.mysql.com/doc/refman/5.5/en/time-zone-support.html
      */
-    public function __construct(
-        private readonly ConnectionDefinition $definition
-    ) {
+    public function __construct(ConnectionDefinition $definition)
+    {
+        $this->definition = new SensitiveParameterValue($definition);
         $this->id = $definition->id;
 
         $this->table_name_prefix = $definition->table_name_prefix
@@ -118,12 +126,9 @@ class Connection
 
     private function new_pdo(): PDO
     {
-        $pdo = new PDO(
-            $this->definition->dsn,
-            $this->definition->username,
-            $this->definition->password,
-            $this->make_options()
-        );
+        $definition = $this->definition->getValue();
+
+        $pdo = new PDO($definition->dsn, $definition->username, $definition->password, $this->make_options());
 
         $this->after_connection($pdo);
 
@@ -147,6 +152,25 @@ class Connection
             $this->established_pdo = null;
             $this->in_test_transaction = false;
         }
+    }
+
+    /**
+     * Keeps `var_dump()` and `print_r()` to what describes the connection.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        // Listed one by one: reading `$pdo` would connect, and `$last_insert_id` can throw.
+        return [
+            'id' => $this->id,
+            'driver_name' => $this->driver_name,
+            'table_name_prefix' => $this->table_name_prefix,
+            'charset' => $this->charset,
+            'collate' => $this->collate,
+            'timezone' => $this->timezone,
+            'connected' => $this->established_pdo !== null,
+        ];
     }
 
     /**

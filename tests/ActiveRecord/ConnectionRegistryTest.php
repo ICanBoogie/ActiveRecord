@@ -62,6 +62,19 @@ final class ConnectionRegistryTest extends TestCase
         $this->assertNotSame($pdo, $this->connections->connection_for_id('one')->pdo);
     }
 
+    public function test_dump_does_not_expose_the_credentials(): void
+    {
+        $connections = new ConnectionRegistry([
+            new ConnectionDefinition('dumped', 'sqlite::memory:', username: 'us3r', password: 's3cret'),
+        ]);
+
+        $actual = print_r($connections, true);
+
+        $this->assertStringContainsString('[dsn] => sqlite::memory:', $actual);
+        $this->assertStringNotContainsString('us3r', $actual);
+        $this->assertStringNotContainsString('s3cret', $actual);
+    }
+
     public function test_iterator(): void
     {
         $connections = new ConnectionRegistry([

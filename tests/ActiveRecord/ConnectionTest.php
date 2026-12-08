@@ -600,6 +600,24 @@ final class ConnectionTest extends DbTestCase
         $this->assertSame([ 'failed' ], $actual);
     }
 
+    public function test_dump_does_not_expose_the_password(): void
+    {
+        // SQLite ignores the credentials, which allows a password that can be searched for.
+        $connection = new Connection(new ConnectionDefinition('dumped', 'sqlite::memory:', password: 's3cret'));
+        $connection->disconnect();
+
+        $actual = print_r($connection, true);
+
+        $this->assertStringContainsString('[id] => dumped', $actual);
+        $this->assertStringNotContainsString('s3cret', $actual);
+        $this->assertFalse($connection->__debugInfo()['connected'], "print_r() must not connect");
+
+        // Neither of these calls __debugInfo(). var_export() warns that the driver references the connection back.
+        $actual = @var_export($connection, true) . print_r((array) $connection, true);
+
+        $this->assertStringNotContainsString('s3cret', $actual);
+    }
+
     private function create_transaction_table(): string
     {
         $table = 'tx' . uniqid();

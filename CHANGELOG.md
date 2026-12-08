@@ -35,6 +35,8 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
   transaction, in which the callbacks of `after_commit()` still run.
 - Added `Connection::disconnect()` and `ConnectionRegistry::disconnect()` to roll back and close connections, which
   are established again when needed.
+- Dumps of a `Connection` don't show its definition, and `var_dump()` and `print_r()` mask the credentials of a
+  `ConnectionDefinition`.
 - Added the `#[Comment]` attribute to comment columns, e.g. `#[Character(32), Comment("Login name")]`. Comments are
   exposed as `Schema::$comments`, rendered by MySQL and PostgreSQL, and ignored by SQLite.
 - Added `RelationCollection::columns_to()`, `RelationNotFound`, and `AmbiguousRelation`.

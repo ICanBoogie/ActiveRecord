@@ -47,4 +47,22 @@ final readonly class ConnectionDefinition
         public string $time_zone = self::DEFAULT_TIMEZONE,
     ) {
     }
+
+    /**
+     * Masks the credentials in `var_dump()` and `print_r()`. `var_export()` keeps them, for {@see __set_state()}.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return [
+            'id' => $this->id,
+            'dsn' => $this->dsn,
+            'username' => $this->username === null ? null : '*****',
+            'password' => $this->password === null ? null : '*****',
+            'table_name_prefix' => $this->table_name_prefix,
+            'charset_and_collate' => $this->charset_and_collate,
+            'time_zone' => $this->time_zone,
+        ];
+    }
 }
