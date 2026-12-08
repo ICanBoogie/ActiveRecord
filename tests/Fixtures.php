@@ -4,7 +4,9 @@ namespace Test\ICanBoogie;
 
 use ICanBoogie\ActiveRecord\Config;
 use ICanBoogie\ActiveRecord\Config\AssociationBuilder;
+use ICanBoogie\ActiveRecord\Config\ConnectionDefinition;
 use ICanBoogie\ActiveRecord\ConfigBuilder;
+use ICanBoogie\ActiveRecord\Connection;
 use ICanBoogie\ActiveRecord\ConnectionRegistry;
 use ICanBoogie\ActiveRecord\ModelRegistry;
 use LogicException;
@@ -72,6 +74,38 @@ final class Fixtures
     }
 
     /**
+     * What {@see disconnect()} has to disconnect.
+     *
+     * @var list<Connection|ConnectionRegistry>
+     */
+    private static array $connected = [];
+
+    public static function connection(ConnectionDefinition $definition): Connection
+    {
+        return self::$connected[] = new Connection($definition);
+    }
+
+    /**
+     * @param ConnectionDefinition[] $definitions
+     */
+    public static function connection_registry(array $definitions): ConnectionRegistry
+    {
+        return self::$connected[] = new ConnectionRegistry($definitions);
+    }
+
+    /**
+     * Disconnects what was obtained from {@see connection()} and {@see connection_registry()}.
+     */
+    public static function disconnect(): void
+    {
+        foreach (self::$connected as $connected) {
+            $connected->disconnect();
+        }
+
+        self::$connected = [];
+    }
+
+    /**
      * @param string ...$model_ids
      *     Model identifiers.
      */
@@ -82,7 +116,7 @@ final class Fixtures
             $model_ids
         )->build();
 
-        $connections = new ConnectionRegistry($config->connections);
+        $connections = self::connection_registry($config->connections);
 
         return new ModelRegistry($connections, $config->models);
     }
@@ -182,7 +216,7 @@ final class Fixtures
     {
         return [
 
-            $connections = new ConnectionRegistry($config->connections),
+            $connections = self::connection_registry($config->connections),
             new ModelRegistry($connections, $config->models),
 
         ];

@@ -5,7 +5,6 @@ namespace Test\ICanBoogie\ActiveRecord;
 use Closure;
 use ICanBoogie\ActiveRecord\BelongsToRelation;
 use ICanBoogie\ActiveRecord\ConfigBuilder;
-use ICanBoogie\ActiveRecord\ConnectionRegistry;
 use ICanBoogie\ActiveRecord\Model;
 use ICanBoogie\ActiveRecord\ModelInstaller;
 use ICanBoogie\ActiveRecord\ModelRegistry;
@@ -248,7 +247,7 @@ final class PreloadBelongsToTest extends DbTestCase
         }
 
         $config = $builder->build();
-        $models = new ModelRegistry(new ConnectionRegistry($config->connections), $config->models);
+        $models = new ModelRegistry(Fixtures::connection_registry($config->connections), $config->models);
 
         new ModelInstaller($models)->install();
         StaticModelProvider::set(fn() => $models);

@@ -50,6 +50,18 @@ final class ConnectionRegistryTest extends TestCase
         $this->connections->connection_for_id('bad');
     }
 
+    public function test_disconnect_only_disconnects_established_connections(): void
+    {
+        $pdo = $this->connections->connection_for_id('one')->pdo;
+        $pdo->beginTransaction();
+
+        // Connecting "bad" would throw.
+        $this->connections->disconnect();
+
+        $this->assertFalse($pdo->inTransaction());
+        $this->assertNotSame($pdo, $this->connections->connection_for_id('one')->pdo);
+    }
+
     public function test_iterator(): void
     {
         $connections = new ConnectionRegistry([

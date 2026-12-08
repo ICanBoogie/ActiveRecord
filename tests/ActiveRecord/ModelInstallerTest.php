@@ -3,7 +3,6 @@
 namespace Test\ICanBoogie\ActiveRecord;
 
 use ICanBoogie\ActiveRecord\ConfigBuilder;
-use ICanBoogie\ActiveRecord\ConnectionRegistry;
 use ICanBoogie\ActiveRecord\ModelInstaller;
 use ICanBoogie\ActiveRecord\ModelRegistry;
 use PHPUnit\Framework\Attributes\Group;
@@ -193,6 +192,6 @@ final class ModelInstallerTest extends DbTestCase
     {
         $config = $add_records(Fixtures::with_main_connection(new ConfigBuilder()))->build();
 
-        return new ModelRegistry(new ConnectionRegistry($config->connections), $config->models);
+        return new ModelRegistry(Fixtures::connection_registry($config->connections), $config->models);
     }
 }

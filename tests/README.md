@@ -94,6 +94,10 @@ SQLite's `sqlite::memory:` gives every connection a fresh database, but PostgreS
 databases are shared and persistent. To keep tests independent, tests that create tables extend
 `Test\ICanBoogie\DbTestCase`, which drops every table in the current database after each test.
 
+Before dropping them, it disconnects the connections obtained from `Fixtures::connection()` and
+`Fixtures::connection_registry()`. Use these rather than `new`: a transaction left open by a
+connection that `DbTestCase` doesn't know about makes MySQL hang on `DROP TABLE`.
+
 [SQLite]: https://www.sqlite.org/
 [PostgreSQL]: https://www.postgresql.org/
 [MySQL]: https://www.mysql.com/

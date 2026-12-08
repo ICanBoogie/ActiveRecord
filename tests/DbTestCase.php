@@ -11,7 +11,8 @@ use PHPUnit\Framework\TestCase;
  * Base class for tests that touch the database.
  *
  * Unlike SQLite's `sqlite::memory:`, PostgreSQL and MySQL databases are shared and persistent.
- * To isolate tests from each other, all tables are dropped after each test.
+ * To isolate tests from each other, all tables are dropped after each test. Obtain connections from
+ * {@see Fixtures::connection()} or {@see Fixtures::connection_registry()}, so that they are disconnected first.
  */
 abstract class DbTestCase extends TestCase
 {
@@ -19,6 +20,8 @@ abstract class DbTestCase extends TestCase
 
     protected function tearDown(): void
     {
+        // Rolls back what a test left open, otherwise DROP TABLE would wait for its locks.
+        Fixtures::disconnect();
         self::drop_all_tables();
 
         // A Connection holds a reference cycle (connection -> driver -> closure -> connection),

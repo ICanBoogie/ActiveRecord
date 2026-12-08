@@ -57,8 +57,16 @@ class Connection
     public readonly string $driver_name;
     public readonly Driver $driver;
 
-    public readonly PDO $pdo;
+    /**
+     * The PDO instance of the connection, a new one after {@see disconnect()}.
+     */
+    public PDO $pdo {
+        get => $this->established_pdo ??= $this->new_pdo();
+    }
+
     public readonly ConnectionTelemetry $telemetry;
+
+    private ?PDO $established_pdo = null;
 
     /**
      * Number of savepoints alive, used to name them.
@@ -86,10 +94,10 @@ class Connection
      * @link http://www.php.net/manual/en/pdo.construct.php
      * @link http://dev.mysql.com/doc/refman/5.5/en/time-zone-support.html
      */
-    public function __construct(ConnectionDefinition $definition)
-    {
+    public function __construct(
+        private readonly ConnectionDefinition $definition
+    ) {
         $this->id = $definition->id;
-        $dsn = $definition->dsn;
 
         $this->table_name_prefix = $definition->table_name_prefix
             ? $definition->table_name_prefix . '_'
@@ -100,15 +108,45 @@ class Connection
         );
 
         $this->timezone = $definition->time_zone;
-        $this->driver_name = $this->resolve_driver_name($dsn);
+        $this->driver_name = $this->resolve_driver_name($definition->dsn);
         $this->driver = $this->resolve_driver($this->driver_name);
         $this->telemetry = new ConnectionTelemetry($this->id);
 
-        $options = $this->make_options();
+        // Connect right away, so that an invalid definition fails here.
+        $this->established_pdo = $this->new_pdo();
+    }
 
-        $this->pdo = new PDO($dsn, $definition->username, $definition->password, $options);
+    private function new_pdo(): PDO
+    {
+        $pdo = new PDO(
+            $this->definition->dsn,
+            $this->definition->username,
+            $this->definition->password,
+            $this->make_options()
+        );
 
-        $this->after_connection();
+        $this->after_connection($pdo);
+
+        return $pdo;
+    }
+
+    /**
+     * Rolls back the active transaction, if any, and closes the connection. A new one is established when needed.
+     *
+     * Statements prepared before still use the previous connection, which the server only closes once they are gone.
+     *
+     * @throws PDOException if the transaction can't be rolled back. The connection is closed nonetheless.
+     */
+    public function disconnect(): void
+    {
+        try {
+            if ($this->established_pdo?->inTransaction()) {
+                $this->established_pdo->rollBack();
+            }
+        } finally {
+            $this->established_pdo = null;
+            $this->in_test_transaction = false;
+        }
     }
 
     /**
@@ -159,13 +197,13 @@ class Connection
         ];
     }
 
-    private function after_connection(): void
+    private function after_connection(PDO $pdo): void
     {
-        $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
         if ($this->driver_name === 'sqlite') {
             // SQLite doesn't enforce foreign keys unless asked to, for each connection.
-            $this->pdo->exec('PRAGMA foreign_keys = ON');
+            $pdo->exec('PRAGMA foreign_keys = ON');
         }
     }
 

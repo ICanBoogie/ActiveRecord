@@ -80,6 +80,9 @@ For the full details, see `tests/README.md`.
 - Tag tests that open a database connection with `#[Group("db")]`, and make them extend
   `Test\ICanBoogie\DbTestCase`. It drops every table after each test, because MySQL and PostgreSQL
   databases persist between tests.
+- In those tests, obtain connections from `Fixtures::connection()` or
+  `Fixtures::connection_registry()`, so that `DbTestCase` can disconnect them. Otherwise a
+  transaction left open makes MySQL hang.
 - Get connection settings from `Fixtures::dsn()`, `Fixtures::username()`, and
   `Fixtures::password()` so the same test runs on all three engines. Don't hardcode
   `sqlite::memory:` unless the test is specific to SQLite. When you build a config with

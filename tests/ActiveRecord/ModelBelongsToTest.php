@@ -4,7 +4,6 @@ namespace Test\ICanBoogie\ActiveRecord;
 
 use ICanBoogie\ActiveRecord\Config;
 use ICanBoogie\ActiveRecord\ConfigBuilder;
-use ICanBoogie\ActiveRecord\ConnectionRegistry;
 use ICanBoogie\ActiveRecord\ModelInstaller;
 use ICanBoogie\ActiveRecord\ModelRegistry;
 use ICanBoogie\ActiveRecord\StaticModelProvider;
@@ -97,7 +96,7 @@ final class ModelBelongsToTest extends DbTestCase
             ->add_record(record_class: PersonEquipment::class)
             ->build();
 
-        $connections = new ConnectionRegistry($config->connections);
+        $connections = Fixtures::connection_registry($config->connections);
         $models = new ModelRegistry($connections, $config->models);
 
         $people = $models->model_for_record(Person::class);

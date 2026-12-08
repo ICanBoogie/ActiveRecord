@@ -3,7 +3,6 @@
 namespace Test\ICanBoogie\ActiveRecord;
 
 use ICanBoogie\ActiveRecord\ConfigBuilder;
-use ICanBoogie\ActiveRecord\ConnectionRegistry;
 use ICanBoogie\ActiveRecord\Model;
 use ICanBoogie\ActiveRecord\ModelInstaller;
 use ICanBoogie\ActiveRecord\ModelRegistry;
@@ -42,7 +41,7 @@ final class ForeignKeyTest extends DbTestCase
             ->add_record(Author::class)
             ->build();
 
-        $models = new ModelRegistry(new ConnectionRegistry($config->connections), $config->models);
+        $models = new ModelRegistry(Fixtures::connection_registry($config->connections), $config->models);
         $this->installer = new ModelInstaller($models);
         $this->installer->install();
 
@@ -130,7 +129,7 @@ final class ForeignKeyTest extends DbTestCase
                 ->build()
         );
 
-        $models = new ModelRegistry(new ConnectionRegistry($config->connections), $config->models);
+        $models = new ModelRegistry(Fixtures::connection_registry($config->connections), $config->models);
         new ModelInstaller($models)->install();
 
         $models->model_for_record(Vintage::class)->insert([ 'vintage_id' => 1982 ]);
@@ -150,7 +149,7 @@ final class ForeignKeyTest extends DbTestCase
             ->add_record(Egg::class)
             ->build();
 
-        $models = new ModelRegistry(new ConnectionRegistry($config->connections), $config->models);
+        $models = new ModelRegistry(Fixtures::connection_registry($config->connections), $config->models);
 
         $this->expectException(LogicException::class);
         $this->expectExceptionMessageIs(

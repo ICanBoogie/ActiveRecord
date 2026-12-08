@@ -27,7 +27,7 @@ final class TableTest extends DbTestCase
 
     protected function setUp(): void
     {
-        $this->connection = $connection = new Connection(
+        $this->connection = $connection = Fixtures::connection(
             new ConnectionDefinition(
                 id: Config::DEFAULT_CONNECTION_ID,
                 dsn: Fixtures::dsn(),

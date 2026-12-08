@@ -5,7 +5,6 @@ namespace Test\ICanBoogie\ActiveRecord;
 use ICanBoogie\ActiveRecord\Config;
 use ICanBoogie\ActiveRecord\ConfigBuilder;
 use ICanBoogie\ActiveRecord\ConnectionNotEstablished;
-use ICanBoogie\ActiveRecord\ConnectionRegistry;
 use ICanBoogie\ActiveRecord\Model;
 use ICanBoogie\ActiveRecord\ModelInstaller;
 use ICanBoogie\ActiveRecord\ModelRegistry;
@@ -13,6 +12,7 @@ use ICanBoogie\ActiveRecord\StaticModelProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Test\ICanBoogie\Acme\Postgres\Sample;
 use Test\ICanBoogie\DbTestCase;
+use Test\ICanBoogie\Fixtures;
 
 use function extension_loaded;
 use function getenv;
@@ -47,7 +47,7 @@ final class PostgreSQLTest extends DbTestCase
             ->build();
 
         try {
-            $connections = new ConnectionRegistry($config->connections);
+            $connections = Fixtures::connection_registry($config->connections);
             $connection = $connections->connection_for_id(Config::DEFAULT_CONNECTION_ID);
 
             if ($connection->driver_name !== 'pgsql') {

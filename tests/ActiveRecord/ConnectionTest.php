@@ -9,8 +9,8 @@ use PDO;
 use PDOException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Test\ICanBoogie\DbTestCase;
 use Test\ICanBoogie\Fixtures;
 use Throwable;
 
@@ -19,7 +19,7 @@ use function array_values;
 use function is_scalar;
 
 #[Group("db")]
-final class ConnectionTest extends TestCase
+final class ConnectionTest extends DbTestCase
 {
     private string $id;
     private Connection $connection;
@@ -28,7 +28,7 @@ final class ConnectionTest extends TestCase
     {
         $this->id = 'db' . uniqid();
 
-        $this->connection = new Connection(
+        $this->connection = Fixtures::connection(
             new ConnectionDefinition(
                 id: $this->id,
                 dsn: Fixtures::dsn(),
@@ -555,6 +555,49 @@ final class ConnectionTest extends TestCase
         $this->expectException(LogicException::class);
 
         $this->connection->after_commit(fn() => null);
+    }
+
+    public function test_disconnect_rolls_back_and_connects_again_when_needed(): void
+    {
+        // Held like a statement would, so that the rollback can't be left to the server.
+        $pdo = $this->connection->pdo;
+        $pdo->beginTransaction();
+
+        $this->connection->disconnect();
+        $actual = $this->connection->pdo;
+
+        $this->assertFalse($pdo->inTransaction());
+        $this->assertNotSame($pdo, $actual);
+        $this->assertSame(PDO::ERRMODE_EXCEPTION, $actual->getAttribute(PDO::ATTR_ERRMODE));
+    }
+
+    public function test_disconnect_ends_the_test_transaction(): void
+    {
+        $this->connection->begin_test_transaction();
+        $this->connection->disconnect();
+        $this->connection->pdo->beginTransaction();
+
+        $this->expectException(LogicException::class);
+
+        $this->connection->after_commit(fn() => null);
+    }
+
+    public function test_disconnect_inside_a_transaction_prevents_the_commit(): void
+    {
+        $actual = [];
+
+        try {
+            $this->connection->transaction(function () use (&$actual) {
+                $this->connection->after_commit(function () use (&$actual) {
+                    $actual[] = 'ran';
+                });
+                $this->connection->disconnect();
+            });
+        } catch (PDOException) {
+            $actual[] = 'failed';
+        }
+
+        $this->assertSame([ 'failed' ], $actual);
     }
 
     private function create_transaction_table(): string

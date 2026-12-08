@@ -4,7 +4,6 @@ namespace Test\ICanBoogie\ActiveRecord;
 
 use Closure;
 use ICanBoogie\ActiveRecord\ConfigBuilder;
-use ICanBoogie\ActiveRecord\ConnectionRegistry;
 use ICanBoogie\ActiveRecord\Model;
 use ICanBoogie\ActiveRecord\ModelInstaller;
 use ICanBoogie\ActiveRecord\ModelRegistry;
@@ -172,7 +171,7 @@ final class QueryIncludesTest extends DbTestCase
         }
 
         $config = $builder->build();
-        $models = new ModelRegistry(new ConnectionRegistry($config->connections), $config->models);
+        $models = new ModelRegistry(Fixtures::connection_registry($config->connections), $config->models);
         $people = $models->model_for_record(Person::class);
 
         $this->expectException(RelationNotPreloadable::class);

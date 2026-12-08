@@ -60,6 +60,16 @@ class ConnectionRegistry implements ConnectionProvider, ConnectionIterator
         }
     }
 
+    /**
+     * Disconnects the established connections, see {@see Connection::disconnect()}.
+     */
+    public function disconnect(): void
+    {
+        foreach ($this->established as $connection) {
+            $connection->disconnect();
+        }
+    }
+
     public function connection_iterator(): iterable
     {
         foreach ($this->definitions as $id => $definition) {

@@ -33,6 +33,8 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
   is dropped on rollback.
 - Added `Connection::begin_test_transaction()` and `Connection::rollback_test_transaction()` to isolate tests in a
   transaction, in which the callbacks of `after_commit()` still run.
+- Added `Connection::disconnect()` and `ConnectionRegistry::disconnect()` to roll back and close connections, which
+  are established again when needed.
 - Added the `#[Comment]` attribute to comment columns, e.g. `#[Character(32), Comment("Login name")]`. Comments are
   exposed as `Schema::$comments`, rendered by MySQL and PostgreSQL, and ignored by SQLite.
 - Added `RelationCollection::columns_to()`, `RelationNotFound`, and `AmbiguousRelation`.

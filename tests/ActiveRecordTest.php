@@ -5,7 +5,6 @@ namespace Test\ICanBoogie;
 use Closure;
 use ICanBoogie\ActiveRecord;
 use ICanBoogie\ActiveRecord\ConfigBuilder;
-use ICanBoogie\ActiveRecord\ConnectionRegistry;
 use ICanBoogie\ActiveRecord\Model;
 use ICanBoogie\ActiveRecord\ModelRegistry;
 use ICanBoogie\ActiveRecord\ModelProvider;
@@ -83,7 +82,7 @@ final class ActiveRecordTest extends DbTestCase
             )
             ->build();
 
-        $connections = new ConnectionRegistry($config->connections);
+        $connections = Fixtures::connection_registry($config->connections);
         $models = new ModelRegistry($connections, $config->models);
 
         $model = $models->model_for_record($record_class);

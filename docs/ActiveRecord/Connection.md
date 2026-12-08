@@ -85,6 +85,8 @@ Other useful members of a connection:
 - `table_exists()`: Whether a table exists, the name is given without the prefix.
 - `transaction()`: Runs a callback in a transaction, see below.
 - `after_commit()`: Runs a callback once the transaction is committed, see below.
+- `disconnect()`: Rolls back the active transaction, if any, and closes the connection. A new one is
+  established when needed, statements prepared before still use the previous one.
 - `last_insert_id`: The ID of the last inserted row.
 
 `transaction()` returns what the callback returns. It commits when the callback returns, and rolls
@@ -175,7 +177,9 @@ $connection->rollback_test_transaction();
 
 A [ConnectionRegistry][] establishes connections from their definitions, on demand. You can
 define many connections, they are only established when they are needed. It implements
-[ConnectionProvider][], type against the interface when you only need connections.
+[ConnectionProvider][], type against the interface when you only need connections. Its
+`disconnect()` method disconnects the connections that are established, e.g. between the jobs of a
+worker.
 
 ```php
 <?php

@@ -3,7 +3,6 @@
 namespace Test\ICanBoogie\ActiveRecord;
 
 use ICanBoogie\ActiveRecord\ConfigBuilder;
-use ICanBoogie\ActiveRecord\ConnectionRegistry;
 use ICanBoogie\ActiveRecord\Model;
 use ICanBoogie\ActiveRecord\ModelInstaller;
 use ICanBoogie\ActiveRecord\ModelRegistry;
@@ -38,7 +37,7 @@ final class ColumnCommentTest extends DbTestCase
             ->add_record(CommentedWithQuotes::class)
             ->build();
 
-        $models = new ModelRegistry(new ConnectionRegistry($config->connections), $config->models);
+        $models = new ModelRegistry(Fixtures::connection_registry($config->connections), $config->models);
         new ModelInstaller($models)->install();
 
         $this->commented = $models->model_for_record(Commented::class);

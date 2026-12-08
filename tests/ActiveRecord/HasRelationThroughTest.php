@@ -5,7 +5,6 @@ namespace Test\ICanBoogie\ActiveRecord;
 use ICanBoogie\ActiveRecord;
 use ICanBoogie\ActiveRecord\Config\AssociationBuilder;
 use ICanBoogie\ActiveRecord\ConfigBuilder;
-use ICanBoogie\ActiveRecord\ConnectionRegistry;
 use ICanBoogie\ActiveRecord\HasManyRelation;
 use ICanBoogie\ActiveRecord\ModelInstaller;
 use ICanBoogie\ActiveRecord\ModelRegistry;
@@ -38,7 +37,7 @@ final class HasRelationThroughTest extends DbTestCase
     private function install(ConfigBuilder $builder): ModelRegistry
     {
         $config = $builder->build();
-        $models = new ModelRegistry(new ConnectionRegistry($config->connections), $config->models);
+        $models = new ModelRegistry(Fixtures::connection_registry($config->connections), $config->models);
 
         new ModelInstaller($models)->install();
 
