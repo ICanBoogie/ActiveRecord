@@ -83,7 +83,6 @@ Other useful members of a connection:
 - `driver_name`: `sqlite`, `mysql`, or `pgsql`.
 - `quote()` and `quote_identifier()`: Quote a value or an identifier for the driver.
 - `table_exists()`: Whether a table exists, the name is given without the prefix.
-- `begin()`: Begins a transaction, use `$connection->pdo` to commit or roll back.
 - `transaction()`: Runs a callback in a transaction, see below.
 - `after_commit()`: Runs a callback once the transaction is committed, see below.
 - `last_insert_id`: The ID of the last inserted row.
@@ -139,17 +138,17 @@ $connection->transaction(function () use ($connection) {
 The callback waits for the outermost `transaction()` to commit, and is dropped if that transaction,
 or the savepoint it was registered in, is rolled back. Without a transaction, it runs right away.
 Callbacks run in the order they were registered, except that a callback registered by another one
-runs right away. In a transaction begun with `begin()` or `$connection->pdo`, `after_commit()` throws
-a `LogicException`, even from a nested `transaction()`, because the commit can't be observed. If a
+runs right away. In a transaction begun with `$connection->pdo`, `after_commit()` throws a
+`LogicException`, even from a nested `transaction()`, because the commit can't be observed. If a
 callback throws, the exception comes out of `transaction()` although the data is committed, and the
 callbacks that follow don't run. Callbacks are not reliable when MySQL commits implicitly because of
 a DDL statement.
 
 To isolate a test in a transaction that is rolled back, use `begin_test_transaction()` and
-`rollback_test_transaction()` rather than `begin()`. For `transaction()` and `after_commit()`, the
-code under test then behaves as if there were no transaction: the callbacks run when its outermost
-`transaction()` succeeds. It still can't begin a transaction with `begin()` or `$connection->pdo`.
-Because nothing is ever committed, deferred constraints are not checked.
+`rollback_test_transaction()`. For `transaction()` and `after_commit()`, the code under test then
+behaves as if there were no transaction: the callbacks run when its outermost `transaction()`
+succeeds. It still can't begin a transaction with `$connection->pdo`. Because nothing is ever
+committed, deferred constraints are not checked.
 
 ```php
 <?php

@@ -90,6 +90,8 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 
 ### Backward Incompatible Changes
 
+- Removed `Connection::begin()`. Use `Connection::transaction()`, or `$connection->pdo->beginTransaction()` to manage
+  the transaction yourself.
 - `Driver` declares `render_create_table()`. `BasicDriver::render_create_table()` is public instead of
   protected.
 - `Model::find_one()` and `find_many()`, and the relations, including their preloading, fetch with

@@ -110,7 +110,7 @@ final class ConnectionTest extends TestCase
     {
         $table = $this->create_transaction_table();
 
-        $this->connection->begin();
+        $this->connection->pdo->beginTransaction();
         $this->connection->transaction(
             fn() => $this->connection->pdo->exec("INSERT INTO $table (id) VALUES (1)")
         );
@@ -347,7 +347,7 @@ final class ConnectionTest extends TestCase
 
     public function test_after_commit_rejects_a_transaction_it_cannot_follow(): void
     {
-        $this->connection->begin();
+        $this->connection->pdo->beginTransaction();
 
         $this->expectException(LogicException::class);
 
@@ -550,7 +550,7 @@ final class ConnectionTest extends TestCase
     {
         $this->connection->begin_test_transaction();
         $this->connection->rollback_test_transaction();
-        $this->connection->begin();
+        $this->connection->pdo->beginTransaction();
 
         $this->expectException(LogicException::class);
 

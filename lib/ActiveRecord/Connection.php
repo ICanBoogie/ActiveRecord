@@ -269,21 +269,11 @@ class Connection
     }
 
     /**
-     * Alias for the `beginTransaction()` method.
-     *
-     * @see PDO::beginTransaction
-     */
-    public function begin(): bool
-    {
-        return $this->pdo->beginTransaction();
-    }
-
-    /**
      * Begins a transaction that isolates a test, to be ended with {@see rollback_test_transaction()}.
      *
      * For {@see transaction()} and {@see after_commit()}, code under test behaves as if there were no transaction:
      * its outermost {@see transaction()} runs in a savepoint, and the callbacks of {@see after_commit()} run when
-     * that savepoint is released. It still can't begin a transaction with {@see begin()} or {@see $pdo}.
+     * that savepoint is released. It still can't begin a transaction with {@see $pdo}.
      *
      * Because nothing is ever committed, deferred constraints are not checked.
      *

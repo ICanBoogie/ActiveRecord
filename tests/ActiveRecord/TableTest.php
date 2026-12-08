@@ -290,7 +290,7 @@ final class TableTest extends DbTestCase
 
     public function test_save_joins_an_active_transaction(): void
     {
-        $this->connection->begin();
+        $this->connection->pdo->beginTransaction();
 
         $this->dogs->save([ 'name' => "Rex", 'date' => '2020-01-01 00:00:00', 'bark_volume' => 1.5 ]);
 
