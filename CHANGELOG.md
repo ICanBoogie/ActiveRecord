@@ -26,7 +26,13 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
   `#[BelongsTo(User::class, on_delete: OnDelete::Cascade)]`. `ConfigBuilder` resolves them into
   `Schema::$foreign_keys`, and `ModelInstaller::install()` creates referenced tables first.
 - Added `Connection::transaction()` to run a callback in a transaction, or in a savepoint when a transaction is
-  already active, so that a nested failure only rolls back its own work. `Table` uses it to save records.
+  already active, so that a nested failure only rolls back its own work. It rolls back when the commit fails, and
+  throws instead of losing the writes silently when PostgreSQL can't commit because of a failed statement, or when
+  MySQL already rolled back the transaction, e.g. on deadlock. `Table` uses it to save records.
+- Added `Connection::after_commit()` to run a callback once the outermost `transaction()` is committed. The callback
+  is dropped on rollback.
+- Added `Connection::begin_test_transaction()` and `Connection::rollback_test_transaction()` to isolate tests in a
+  transaction, in which the callbacks of `after_commit()` still run.
 - Added the `#[Comment]` attribute to comment columns, e.g. `#[Character(32), Comment("Login name")]`. Comments are
   exposed as `Schema::$comments`, rendered by MySQL and PostgreSQL, and ignored by SQLite.
 - Added `RelationCollection::columns_to()`, `RelationNotFound`, and `AmbiguousRelation`.

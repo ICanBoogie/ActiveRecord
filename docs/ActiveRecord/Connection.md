@@ -85,13 +85,14 @@ Other useful members of a connection:
 - `table_exists()`: Whether a table exists, the name is given without the prefix.
 - `begin()`: Begins a transaction, use `$connection->pdo` to commit or roll back.
 - `transaction()`: Runs a callback in a transaction, see below.
+- `after_commit()`: Runs a callback once the transaction is committed, see below.
 - `last_insert_id`: The ID of the last inserted row.
 
-`transaction()` commits when the callback returns, and rolls back when it throws. It returns what
-the callback returns. If a transaction is already active, the callback runs in a savepoint instead:
-when it throws, only the work done since the savepoint is rolled back, and the exception is
-rethrown. The code that began the outer transaction can catch it and carry on, or let it roll back
-everything. Committing or rolling back the outer transaction is left to that code:
+`transaction()` returns what the callback returns. It commits when the callback returns, and rolls
+back when it throws, or when the commit fails. If a transaction is already active, the callback runs
+in a savepoint instead: when it throws, only the work done since the savepoint is rolled back, and
+the exception is rethrown. The code that began the outer transaction can catch it and carry on, or
+let it roll back everything. Committing or rolling back the outer transaction is left to that code:
 
 ```php
 $connection->transaction(function () use ($connection) {
@@ -108,8 +109,66 @@ $connection->transaction(function () use ($connection) {
 ```
 
 Savepoints are supported by SQLite, MySQL and PostgreSQL. On PostgreSQL they are also the only way
-to keep going after a failed statement, which otherwise aborts the whole transaction. MySQL commits
-implicitly when a DDL statement is executed, which discards the savepoints.
+to keep going after a failed statement, which otherwise aborts the whole transaction: `transaction()`
+then throws a `PDOException` instead of committing, even if the callback caught the exception of the
+statement. MySQL commits implicitly when a DDL statement is executed, which discards the savepoints.
+
+An engine can also roll back the whole transaction on its own: MySQL does on deadlock, and SQLite
+with `ON CONFLICT ROLLBACK`. The exception of the statement comes out as usual, and `transaction()`
+doesn't commit. Let the exception out of the outermost `transaction()` and retry from there: what's
+executed after catching it is not part of the transaction, and is committed right away.
+
+Use `after_commit()` for what must only happen once the data is committed, such as logging or sending
+a message. Code that runs after `transaction()` returns can't tell: if it was nested, nothing is
+committed yet.
+
+```php
+<?php
+
+/* @var $connection \ICanBoogie\ActiveRecord\Connection */
+
+$connection->transaction(function () use ($connection) {
+    // ...
+
+    $connection->after_commit(function () {
+        echo "Committed.\n";
+    });
+});
+```
+
+The callback waits for the outermost `transaction()` to commit, and is dropped if that transaction,
+or the savepoint it was registered in, is rolled back. Without a transaction, it runs right away.
+Callbacks run in the order they were registered, except that a callback registered by another one
+runs right away. In a transaction begun with `begin()` or `$connection->pdo`, `after_commit()` throws
+a `LogicException`, even from a nested `transaction()`, because the commit can't be observed. If a
+callback throws, the exception comes out of `transaction()` although the data is committed, and the
+callbacks that follow don't run. Callbacks are not reliable when MySQL commits implicitly because of
+a DDL statement.
+
+To isolate a test in a transaction that is rolled back, use `begin_test_transaction()` and
+`rollback_test_transaction()` rather than `begin()`. For `transaction()` and `after_commit()`, the
+code under test then behaves as if there were no transaction: the callbacks run when its outermost
+`transaction()` succeeds. It still can't begin a transaction with `begin()` or `$connection->pdo`.
+Because nothing is ever committed, deferred constraints are not checked.
+
+```php
+<?php
+
+/* @var $connection \ICanBoogie\ActiveRecord\Connection */
+
+// In setUp()
+$connection->begin_test_transaction();
+
+// In the test
+$connection->transaction(function () use ($connection) {
+    $connection->after_commit(function () {
+        echo "Runs, although nothing is committed.\n";
+    });
+});
+
+// In tearDown()
+$connection->rollback_test_transaction();
+```
 
 
 

@@ -8,12 +8,15 @@ use ICanBoogie\ActiveRecord\Driver\PostgreSQLDriver;
 use ICanBoogie\ActiveRecord\Driver\SQLiteDriver;
 use Closure;
 use InvalidArgumentException;
+use LogicException;
 use PDO;
 use PDOException;
 use Pdo\Mysql;
 use RuntimeException;
 use Throwable;
 
+use function array_splice;
+use function count;
 use function explode;
 use function strtr;
 
@@ -61,6 +64,18 @@ class Connection
      * Number of savepoints alive, used to name them.
      */
     private int $savepoint_depth = 0;
+
+    /**
+     * Whether the active transaction was begun by {@see begin_test_transaction()}.
+     */
+    private bool $in_test_transaction = false;
+
+    /**
+     * Callbacks waiting for the commit, or `null` when no {@see transaction()} is going to run them.
+     *
+     * @var list<Closure(): mixed>|null
+     */
+    private ?array $after_commit_callbacks = null;
 
     /**
      * Establish a connection to a database.
@@ -264,6 +279,34 @@ class Connection
     }
 
     /**
+     * Begins a transaction that isolates a test, to be ended with {@see rollback_test_transaction()}.
+     *
+     * For {@see transaction()} and {@see after_commit()}, code under test behaves as if there were no transaction:
+     * its outermost {@see transaction()} runs in a savepoint, and the callbacks of {@see after_commit()} run when
+     * that savepoint is released. It still can't begin a transaction with {@see begin()} or {@see $pdo}.
+     *
+     * Because nothing is ever committed, deferred constraints are not checked.
+     *
+     * @throws PDOException if a transaction is already active.
+     */
+    public function begin_test_transaction(): void
+    {
+        $this->pdo->beginTransaction();
+        $this->in_test_transaction = true;
+    }
+
+    /**
+     * Rolls back the transaction begun by {@see begin_test_transaction()}.
+     *
+     * @throws PDOException if there's no active transaction.
+     */
+    public function rollback_test_transaction(): void
+    {
+        $this->in_test_transaction = false;
+        $this->pdo->rollBack();
+    }
+
+    /**
      * Runs a callback in a transaction, or in a savepoint when a transaction is already active.
      *
      * The outermost call commits when the callback returns, and rolls back if it throws. A nested call, made while
@@ -273,6 +316,9 @@ class Connection
      *
      * Note that MySQL commits implicitly when a DDL statement is executed, which also discards the savepoints.
      *
+     * An engine can also roll back the whole transaction on its own, such as MySQL on deadlock. Let the exception out
+     * of the outermost call and retry from there: what's executed after catching it is not part of the transaction.
+     *
      * @template T
      *
      * @param Closure(): T $callback
@@ -280,24 +326,120 @@ class Connection
      * @return T The value returned by the callback.
      *
      * @throws Throwable The exception thrown by the callback.
+     * @throws PDOException if the transaction can't be committed, or the savepoint released, in which case it is
+     * rolled back.
      */
     public function transaction(Closure $callback): mixed
     {
-        if ($this->pdo->inTransaction()) {
-            return $this->savepoint($callback);
+        if (!$this->pdo->inTransaction()) {
+            return $this->run_after_commit_callbacks(fn() => $this->commit_or_rollback($callback));
         }
 
+        // A test transaction is never committed, releasing the savepoint of the code under test stands for it.
+        if ($this->in_test_transaction && $this->after_commit_callbacks === null) {
+            return $this->run_after_commit_callbacks(fn() => $this->savepoint($callback));
+        }
+
+        return $this->savepoint($callback);
+    }
+
+    /**
+     * Runs a callback once the active transaction is committed, or right away when there is no transaction.
+     *
+     * The callback waits for the outermost {@see transaction()} to commit. It is dropped if that transaction, or the
+     * savepoint it was registered in, is rolled back. Callbacks run in the order they were registered, except that a
+     * callback registered by another one runs right away, ahead of those still waiting.
+     *
+     * An exception thrown by a callback comes out of {@see transaction()} although the transaction is committed, and
+     * the callbacks that follow don't run.
+     *
+     * Note that callbacks are not reliable when MySQL commits implicitly because of a DDL statement.
+     *
+     * @param Closure(): mixed $callback
+     *
+     * @throws LogicException if the active transaction was not begun by {@see transaction()}, because its commit
+     * can't be observed. Test transactions are the exception, see {@see begin_test_transaction()}.
+     */
+    public function after_commit(Closure $callback): void
+    {
+        if ($this->after_commit_callbacks !== null) {
+            $this->after_commit_callbacks[] = $callback;
+
+            return;
+        }
+
+        if ($this->pdo->inTransaction() && !$this->in_test_transaction) {
+            throw new LogicException("after_commit() requires the transaction to be begun with transaction()");
+        }
+
+        $callback();
+    }
+
+    /**
+     * Runs a transaction, then the callbacks that were waiting for it to be committed.
+     *
+     * @template T
+     *
+     * @param Closure(): T $transaction
+     *
+     * @return T
+     *
+     * @throws Throwable
+     */
+    private function run_after_commit_callbacks(Closure $transaction): mixed
+    {
+        $this->after_commit_callbacks = [];
+
+        try {
+            $result = $transaction();
+            $callbacks = $this->after_commit_callbacks ?? [];
+        } finally {
+            $this->after_commit_callbacks = null;
+        }
+
+        foreach ($callbacks as $callback) {
+            $callback();
+        }
+
+        return $result;
+    }
+
+    /**
+     * Runs a callback in a new transaction.
+     *
+     * @template T
+     *
+     * @param Closure(): T $callback
+     *
+     * @return T
+     *
+     * @throws Throwable
+     */
+    private function commit_or_rollback(Closure $callback): mixed
+    {
         $this->pdo->beginTransaction();
 
         try {
             $result = $callback();
+
+            // COMMIT silently does nothing on PostgreSQL after a failed statement, and on MySQL after it discarded
+            // the transaction, e.g. on deadlock, which PDO only learns from the next statement. Running one makes
+            // either of them throw. MySQL gets `DO`, because `exec()` would leave the result of `SELECT` pending.
+            match ($this->driver_name) {
+                'mysql' => $this->pdo->exec('DO 1'),
+                'pgsql' => $this->pdo->exec('SELECT 1'),
+                default => null,
+            };
+
+            $this->pdo->commit();
         } catch (Throwable $e) {
-            $this->pdo->rollBack();
+            // A failed COMMIT leaves the transaction open on SQLite, but not on PostgreSQL.
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
 
             throw $e;
         }
-
-        $this->pdo->commit();
 
         return $result;
     }
@@ -317,20 +459,30 @@ class Connection
     {
         // The depth makes the name unique among the savepoints that are alive.
         $name = 'sp_' . ++$this->savepoint_depth;
+        $after_commit_count = count($this->after_commit_callbacks ?? []);
 
         try {
             $this->pdo->exec("SAVEPOINT $name");
 
             try {
                 $result = $callback();
-            } catch (Throwable $e) {
-                $this->pdo->exec("ROLLBACK TO SAVEPOINT $name");
+                // Fails on PostgreSQL after a failed statement, the savepoint must then be rolled back.
                 $this->pdo->exec("RELEASE SAVEPOINT $name");
+            } catch (Throwable $e) {
+                if ($this->after_commit_callbacks !== null) {
+                    array_splice($this->after_commit_callbacks, $after_commit_count);
+                }
+
+                try {
+                    $this->pdo->exec("ROLLBACK TO SAVEPOINT $name");
+                    $this->pdo->exec("RELEASE SAVEPOINT $name");
+                } catch (PDOException) {
+                    // The savepoint is gone with the whole transaction, e.g. on a MySQL deadlock. This exception
+                    // would hide the one that says why.
+                }
 
                 throw $e;
             }
-
-            $this->pdo->exec("RELEASE SAVEPOINT $name");
 
             return $result;
         } finally {

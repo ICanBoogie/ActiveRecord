@@ -4,11 +4,15 @@ namespace Test\ICanBoogie\ActiveRecord;
 
 use ICanBoogie\ActiveRecord\Config\ConnectionDefinition;
 use ICanBoogie\ActiveRecord\Connection;
+use LogicException;
 use PDO;
+use PDOException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Test\ICanBoogie\Fixtures;
+use Throwable;
 
 use function array_map;
 use function array_values;
@@ -189,6 +193,368 @@ final class ConnectionTest extends TestCase
 
         $this->assertFalse($this->connection->pdo->inTransaction());
         $this->assertSame([], $this->ids($table));
+    }
+
+    public function test_nested_transaction_keeps_the_exception_when_the_transaction_is_discarded(): void
+    {
+        $actual = null;
+
+        try {
+            $this->connection->transaction(
+                fn() => $this->connection->transaction(function () {
+                    // Stands for what the engine does on its own, e.g. MySQL on deadlock.
+                    $this->connection->pdo->exec('ROLLBACK');
+
+                    throw new RuntimeException("Oops");
+                })
+            );
+        } catch (Throwable $e) {
+            $actual = $e->getMessage();
+        }
+
+        $this->assertSame("Oops", $actual);
+        $this->assertFalse($this->connection->pdo->inTransaction());
+    }
+
+    /**
+     * @return array<string, array{ bool }>
+     */
+    public static function provide_nesting(): array
+    {
+        return [ 'flat' => [ false ], 'nested' => [ true ] ];
+    }
+
+    #[DataProvider('provide_nesting')]
+    public function test_transaction_does_not_commit_when_mysql_discarded_it(bool $nested): void
+    {
+        if ($this->connection->driver_name !== 'mysql') {
+            $this->markTestSkipped("Only MySQL lets PDO believe that a discarded transaction is active.");
+        }
+
+        // Stands for a deadlock: the transaction is rolled back, and the error doesn't tell PDO.
+        $procedure = 'deadlock' . uniqid();
+        $this->connection->pdo->exec(
+            "CREATE PROCEDURE $procedure() BEGIN ROLLBACK; SIGNAL SQLSTATE '40001' SET MESSAGE_TEXT = 'Deadlock'; END"
+        );
+        $deadlock = fn() => $this->connection->pdo->exec("CALL $procedure()");
+        $actual = [];
+
+        try {
+            $this->connection->transaction(function () use ($nested, $deadlock, &$actual) {
+                $this->connection->after_commit(function () use (&$actual) {
+                    $actual[] = 'ran';
+                });
+
+                try {
+                    $nested ? $this->connection->transaction($deadlock) : $deadlock();
+                } catch (PDOException $e) {
+                    $actual[] = $e->getCode();
+                }
+            });
+        } catch (PDOException) {
+            $actual[] = 'failed';
+        } finally {
+            $this->connection->pdo->exec("DROP PROCEDURE $procedure");
+        }
+
+        $this->assertSame([ '40001', 'failed' ], $actual);
+    }
+
+    public function test_after_commit_runs_immediately_without_a_transaction(): void
+    {
+        $actual = [];
+
+        $this->connection->after_commit(function () use (&$actual) {
+            $actual[] = 'ran';
+        });
+
+        $this->assertSame([ 'ran' ], $actual);
+    }
+
+    public function test_after_commit_waits_for_the_outermost_commit(): void
+    {
+        $actual = [];
+        $log = function (string $entry) use (&$actual): void {
+            $actual[] = $entry;
+        };
+
+        $this->connection->transaction(function () use ($log) {
+            $this->connection->after_commit(fn() => $log('first'));
+
+            $this->connection->transaction(
+                fn() => $this->connection->after_commit(
+                    fn() => $log($this->connection->pdo->inTransaction() ? 'too early' : 'second')
+                )
+            );
+
+            $log('end of transaction');
+        });
+
+        $this->assertSame([ 'end of transaction', 'first', 'second' ], $actual);
+    }
+
+    public function test_after_commit_is_dropped_on_rollback(): void
+    {
+        $actual = [];
+
+        try {
+            $this->connection->transaction(function () use (&$actual) {
+                $this->connection->after_commit(function () use (&$actual) {
+                    $actual[] = 'ran';
+                });
+
+                throw new RuntimeException("Oops");
+            });
+        } catch (RuntimeException) {
+            // expected
+        }
+
+        // A later transaction must not run what was left behind.
+        $this->connection->transaction(fn() => null);
+
+        $this->assertSame([], $actual);
+    }
+
+    public function test_after_commit_is_dropped_with_its_savepoint(): void
+    {
+        $actual = [];
+        $log = function (string $entry) use (&$actual): void {
+            $actual[] = $entry;
+        };
+
+        $this->connection->transaction(function () use ($log) {
+            $this->connection->after_commit(fn() => $log('before'));
+
+            try {
+                $this->connection->transaction(function () use ($log) {
+                    $this->connection->transaction(
+                        fn() => $this->connection->after_commit(fn() => $log('released, then rolled back'))
+                    );
+
+                    $this->connection->after_commit(fn() => $log('rolled back'));
+
+                    throw new RuntimeException("Oops");
+                });
+            } catch (RuntimeException) {
+                // The outer transaction carries on.
+            }
+
+            $this->connection->after_commit(fn() => $log('after'));
+        });
+
+        $this->assertSame([ 'before', 'after' ], $actual);
+    }
+
+    public function test_after_commit_rejects_a_transaction_it_cannot_follow(): void
+    {
+        $this->connection->begin();
+
+        $this->expectException(LogicException::class);
+
+        $this->connection->transaction(
+            fn() => $this->connection->after_commit(fn() => null)
+        );
+    }
+
+    public function test_after_commit_callback_that_throws_does_not_undo_the_commit(): void
+    {
+        $table = $this->create_transaction_table();
+        $actual = [];
+
+        try {
+            $this->connection->transaction(function () use ($table, &$actual) {
+                $this->connection->pdo->exec("INSERT INTO $table (id) VALUES (1)");
+                $this->connection->after_commit(fn() => throw new RuntimeException("Oops"));
+                $this->connection->after_commit(function () use (&$actual) {
+                    $actual[] = 'ran';
+                });
+            });
+        } catch (RuntimeException $e) {
+            $actual[] = $e->getMessage();
+        }
+
+        $this->assertSame([ 'Oops' ], $actual);
+        $this->assertSame([ 1 ], $this->ids($table));
+    }
+
+    public function test_after_commit_does_not_run_when_a_failed_statement_prevents_the_commit(): void
+    {
+        $table = $this->create_transaction_table();
+        $actual = [];
+
+        try {
+            $this->connection->transaction(function () use ($table, &$actual) {
+                $this->connection->pdo->exec("INSERT INTO $table (id) VALUES (1)");
+                $this->connection->after_commit(function () use (&$actual) {
+                    $actual[] = 'ran';
+                });
+
+                try {
+                    $this->connection->pdo->exec("INSERT INTO missing_table (id) VALUES (1)");
+                } catch (PDOException) {
+                    // PostgreSQL aborts the transaction, the other engines carry on.
+                }
+            });
+        } catch (PDOException) {
+            $actual[] = 'failed';
+        }
+
+        $aborted = $this->connection->driver_name === 'pgsql';
+
+        $this->assertSame($aborted ? [ 'failed' ] : [ 'ran' ], $actual);
+        $this->assertSame($aborted ? [] : [ 1 ], $this->ids($table));
+    }
+
+    public function test_transaction_rolls_back_when_the_commit_fails(): void
+    {
+        if ($this->connection->driver_name === 'mysql') {
+            $this->markTestSkipped("MySQL has no deferred constraints.");
+        }
+
+        $parent = 'tx' . uniqid();
+        $child = $parent . '_child';
+        $this->connection->pdo->exec("CREATE TABLE $parent (id INTEGER PRIMARY KEY)");
+        $this->connection->pdo->exec(
+            "CREATE TABLE $child (id INTEGER REFERENCES $parent (id) DEFERRABLE INITIALLY DEFERRED)"
+        );
+        $actual = [];
+
+        try {
+            $this->connection->transaction(function () use ($child, &$actual) {
+                $this->connection->pdo->exec("INSERT INTO $child (id) VALUES (1)");
+                $this->connection->after_commit(function () use (&$actual) {
+                    $actual[] = 'ran';
+                });
+            });
+        } catch (PDOException) {
+            $actual[] = 'failed';
+        }
+
+        $this->assertSame([ 'failed' ], $actual);
+        $this->assertFalse($this->connection->pdo->inTransaction());
+        $this->assertSame([], $this->ids($child));
+    }
+
+    public function test_after_commit_registered_by_a_callback_runs_right_away(): void
+    {
+        $actual = [];
+        $log = function (string $entry) use (&$actual): void {
+            $actual[] = $entry;
+        };
+
+        $this->connection->transaction(function () use ($log) {
+            $this->connection->after_commit(function () use ($log) {
+                $log('first');
+                $this->connection->after_commit(fn() => $log('inner'));
+            });
+            $this->connection->after_commit(fn() => $log('second'));
+        });
+
+        $this->assertSame([ 'first', 'inner', 'second' ], $actual);
+    }
+
+    public function test_nested_transaction_with_a_failed_statement_leaves_the_outer_transaction_usable(): void
+    {
+        $table = $this->create_transaction_table();
+        $actual = [];
+
+        $this->connection->transaction(function () use ($table, &$actual) {
+            $this->connection->pdo->exec("INSERT INTO $table (id) VALUES (1)");
+
+            try {
+                $this->connection->transaction(function () use ($table, &$actual) {
+                    $this->connection->pdo->exec("INSERT INTO $table (id) VALUES (2)");
+                    $this->connection->after_commit(function () use (&$actual) {
+                        $actual[] = 'ran';
+                    });
+
+                    try {
+                        $this->connection->pdo->exec("INSERT INTO missing_table (id) VALUES (1)");
+                    } catch (PDOException) {
+                        // PostgreSQL aborts the transaction, the other engines carry on.
+                    }
+                });
+            } catch (PDOException) {
+                $actual[] = 'failed';
+            }
+
+            $this->connection->pdo->exec("INSERT INTO $table (id) VALUES (3)");
+        });
+
+        $aborted = $this->connection->driver_name === 'pgsql';
+
+        $this->assertSame($aborted ? [ 'failed' ] : [ 'ran' ], $actual);
+        $this->assertSame($aborted ? [ 1, 3 ] : [ 1, 2, 3 ], $this->ids($table));
+    }
+
+    public function test_test_transaction_runs_after_commit_callbacks_and_is_rolled_back(): void
+    {
+        $table = $this->create_transaction_table();
+        $actual = [];
+        $log = function (string $entry) use (&$actual): void {
+            $actual[] = $entry;
+        };
+
+        $this->connection->begin_test_transaction();
+        $this->connection->after_commit(fn() => $log('without transaction'));
+        $this->connection->transaction(function () use ($table, $log) {
+            $this->connection->transaction(function () use ($table, $log) {
+                $this->connection->pdo->exec("INSERT INTO $table (id) VALUES (1)");
+                $this->connection->after_commit(fn() => $log('committed'));
+            });
+
+            $log('end of transaction');
+        });
+        $this->connection->transaction(
+            fn() => $this->connection->after_commit(fn() => $log('next transaction'))
+        );
+        $this->connection->rollback_test_transaction();
+
+        $this->assertSame(
+            [ 'without transaction', 'end of transaction', 'committed', 'next transaction' ],
+            $actual
+        );
+        $this->assertFalse($this->connection->pdo->inTransaction());
+        $this->assertSame([], $this->ids($table));
+    }
+
+    public function test_test_transaction_drops_after_commit_callbacks_of_a_failed_transaction(): void
+    {
+        $table = $this->create_transaction_table();
+        $actual = [];
+
+        $this->connection->begin_test_transaction();
+
+        try {
+            $this->connection->transaction(function () use ($table, &$actual) {
+                $this->connection->pdo->exec("INSERT INTO $table (id) VALUES (1)");
+                $this->connection->after_commit(function () use (&$actual) {
+                    $actual[] = 'ran';
+                });
+
+                throw new RuntimeException("Oops");
+            });
+        } catch (RuntimeException) {
+            // expected
+        }
+
+        $this->connection->transaction(fn() => null);
+        $ids = $this->ids($table);
+        $this->connection->rollback_test_transaction();
+
+        $this->assertSame([], $actual);
+        $this->assertSame([], $ids);
+    }
+
+    public function test_after_commit_rejects_a_manual_transaction_after_a_test_transaction(): void
+    {
+        $this->connection->begin_test_transaction();
+        $this->connection->rollback_test_transaction();
+        $this->connection->begin();
+
+        $this->expectException(LogicException::class);
+
+        $this->connection->after_commit(fn() => null);
     }
 
     private function create_transaction_table(): string
