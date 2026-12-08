@@ -159,6 +159,11 @@ class Query implements IteratorAggregate
     private ?int $take = null;
 
     /**
+     * Whether to lock the fetched rows.
+     */
+    private bool $for_update = false;
+
+    /**
      * Fetch mode.
      *
      * @var mixed[]
@@ -851,6 +856,31 @@ class Query implements IteratorAggregate
     }
 
     /**
+     * Lock the fetched rows until the end of the transaction, with `FOR UPDATE`.
+     *
+     * The query can then only be executed in a transaction, see {@see Connection::is_in_transaction()}.
+     * SQLite has no row locks: the transaction is required there too, but nothing is locked.
+     *
+     * The lock only applies when this query is executed: it's not part of its string representation,
+     * nor of the queries that use it as a subquery, and the queries of {@see includes()} don't lock.
+     * Joined rows are locked too, including those of the parent tables of the model.
+     *
+     * ```php
+     * $connection->transaction(function () use ($articles) {
+     *     $article = $articles->where([ 'article_id' => 1 ])->for_update()->record;
+     * });
+     * ```
+     *
+     * @return $this
+     */
+    public function for_update(): static
+    {
+        $this->for_update = true;
+
+        return $this;
+    }
+
+    /**
      * Set the fetch mode for the query.
      *
      * @param mixed ...$mode
@@ -944,10 +974,36 @@ class Query implements IteratorAggregate
      *
      * We use the connection's prepare() method because the statement has already been resolved
      * during the __toString() method, and we don't want for the statement to be parsed twice.
+     *
+     * @throws LogicException if {@see for_update()} was used and there's no transaction.
      */
     private function prepare(): Statement
     {
-        return $this->model->connection->prepare((string)$this);
+        $connection = $this->model->connection;
+        $statement = (string)$this;
+
+        // Added here rather than in __toString(), which also renders subqueries.
+        if ($this->for_update) {
+            $connection->is_in_transaction()
+                or throw new LogicException("for_update() requires a transaction, see Connection::transaction().");
+
+            // SQLite rejects the clause.
+            if ($connection->driver_name !== 'sqlite') {
+                $statement .= ' FOR UPDATE';
+            }
+        }
+
+        return $connection->prepare($statement);
+    }
+
+    /**
+     * @throws LogicException if {@see for_update()} was used.
+     */
+    private function assert_not_for_update(): void
+    {
+        // The rows behind a computed value wouldn't be locked.
+        !$this->for_update
+            or throw new LogicException("Computations don't support for_update().");
     }
 
     /**
@@ -1229,10 +1285,13 @@ class Query implements IteratorAggregate
      * @param 'AVG'|'MAX'|'MIN'|'SUM' $method
      * @param non-empty-string $column
      *
-     * @throws LogicException if {@see group()}, {@see skip()}, or {@see take()} was used.
+     * @throws LogicException if {@see group()}, {@see skip()}, {@see take()}, or {@see for_update()}
+     *     was used.
      */
     private function compute(string $method, string $column): int|float|string|null
     {
+        $this->assert_not_for_update();
+
         !$this->group && !$this->skip && $this->take === null
             or throw new LogicException("Computations don't support group(), skip(), nor take().");
 
@@ -1252,6 +1311,8 @@ class Query implements IteratorAggregate
      */
     private function count_rows(): int
     {
+        $this->assert_not_for_update();
+
         $distinct = $this->select !== null && preg_match('/^\s*DISTINCT\b/i', $this->select);
         // The order doesn't change the number of rows, and PostgreSQL rejects it.
         $body = $this->render_from() . $this->render_main(ordered: false);
@@ -1309,6 +1370,8 @@ class Query implements IteratorAggregate
      */
     public function count_by_column(string $column): array
     {
+        $this->assert_not_for_update();
+
         $identifier = $this->quote_identifier($column);
         // The grouping is only for this computation, the query must remain reusable.
         $grouped = (clone $this)->group($identifier);

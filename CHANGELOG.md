@@ -49,6 +49,9 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - Added `Query::update()`, which updates the records matching the conditions with a single
   statement, e.g. `Comment::where([ 'user_id' => 2 ])->update([ 'user_id' => 1 ])`.
 - Added `Statement::$affected_rows`, the number of rows affected by a statement.
+- Added `Query::for_update()`, which locks the fetched rows with `FOR UPDATE`, and requires a transaction.
+  SQLite has no row locks, so nothing is locked there.
+- Added `Connection::is_in_transaction()`, which doesn't count the transaction of `begin_test_transaction()`.
 - Added `Query::includes()` to preload belongs-to, has-one and has-many relations, with one query
   per relation, on the records fetched by `all()`, `records()`, `record()`, their properties, and
   iteration, e.g. `Comment::query()->includes('user')`. `Relation::preload()` does it for records

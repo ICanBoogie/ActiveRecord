@@ -413,6 +413,48 @@ $comments = Comment::query()->includes('user')->records;
 
 
 
+## Locking rows
+
+`for_update()` locks the fetched rows until the transaction ends, with `SELECT … FOR UPDATE`, so
+that other transactions can't change them between the read and the write.
+
+```php
+<?php
+
+namespace App;
+
+/* @var $connection \ICanBoogie\ActiveRecord\Connection */
+
+$connection->transaction(function () {
+    $article = Article::where([ 'nid' => 1 ])->for_update()->record;
+
+    // ...
+});
+```
+
+The query can only be executed in a transaction, otherwise it throws a `LogicException`. The
+transaction of `begin_test_transaction()` doesn't count, so that a test fails when the code under
+test forgets its own. SQLite has no row locks: the transaction is required there too, but nothing is
+locked, so concurrency can only be tested with MySQL or PostgreSQL.
+
+Lock first, then read. With MySQL's default isolation level, `REPEATABLE READ`, a locking read sees
+the latest committed rows, but a plain read sees the snapshot taken by the first plain read of the
+transaction. If anything was read before the lock, the following plain reads, including those of
+`includes()` and relations, can miss what was committed in the meantime, even by the transaction you
+waited for. A nested `transaction()` doesn't take a new snapshot.
+
+Keep the following in mind:
+
+- Joined rows are locked too, including those of the parent tables of the model. PostgreSQL also
+  locks the rows that `skip()` passes over.
+- The lock is not part of subqueries, and the queries of `includes()` don't lock.
+- A query keeps locking once `for_update()` was called, including `exists` and iteration.
+  Computations such as `count()` or `sum()` throw a `LogicException`.
+- Locks are released when the transaction ends, not when a nested `transaction()` returns. Other
+  writers wait for them, and transactions that lock rows in a different order can deadlock.
+
+
+
 ## Defining the fetch mode
 
 The fetch mode is usually selected by the query interface, but the `mode()` method can specify it.

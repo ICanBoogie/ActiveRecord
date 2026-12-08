@@ -396,6 +396,16 @@ class Connection
     }
 
     /**
+     * Whether a transaction is active, not counting the one begun by {@see begin_test_transaction()}.
+     */
+    public function is_in_transaction(): bool
+    {
+        // In a test transaction, only the transaction() of the code under test sets the callbacks.
+        return $this->pdo->inTransaction()
+            && (!$this->in_test_transaction || $this->after_commit_callbacks !== null);
+    }
+
+    /**
      * Runs a callback once the active transaction is committed, or right away when there is no transaction.
      *
      * The callback waits for the outermost {@see transaction()} to commit. It is dropped if that transaction, or the
