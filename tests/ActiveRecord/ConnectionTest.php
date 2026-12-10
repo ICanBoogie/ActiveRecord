@@ -7,8 +7,12 @@ use ICanBoogie\ActiveRecord\Connection;
 use LogicException;
 use PDO;
 use PDOException;
+use Pdo\Mysql;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use ReflectionClass;
+use ReflectionMethod;
+use ReflectionProperty;
 use RuntimeException;
 use Test\ICanBoogie\DbTestCase;
 use Test\ICanBoogie\Fixtures;
@@ -616,6 +620,48 @@ final class ConnectionTest extends DbTestCase
         $actual = @var_export($connection, true) . print_r((array) $connection, true);
 
         $this->assertStringNotContainsString('s3cret', $actual);
+    }
+
+    public function test_default_charset_and_collate(): void
+    {
+        $connection = new Connection(new ConnectionDefinition('defaults', 'sqlite::memory:'));
+        $connection->disconnect();
+
+        $this->assertSame('utf8mb4', $connection->charset);
+        $this->assertSame('utf8mb4_unicode_ci', $connection->collate);
+    }
+
+    public function test_mysql_init_command_uses_single_quotes_and_collate(): void
+    {
+        $reflection = new ReflectionClass(Connection::class);
+        $connection = $reflection->newInstanceWithoutConstructor();
+
+        foreach ([
+            'driver_name' => 'mysql',
+            'charset' => 'ascii',
+            'collate' => 'ascii_bin',
+            'timezone' => '+02:30',
+        ] as $property => $value) {
+            new ReflectionProperty(Connection::class, $property)->setValue($connection, $value);
+        }
+
+        $options = new ReflectionMethod(Connection::class, 'make_options')->invoke($connection);
+
+        $this->assertSame(
+            [ Mysql::ATTR_INIT_COMMAND => "SET NAMES ascii COLLATE ascii_bin, time_zone = '+02:30'" ],
+            $options
+        );
+    }
+
+    public function test_mysql_session_uses_collate_and_timezone(): void
+    {
+        if ($this->connection->driver_name !== 'mysql') {
+            $this->markTestSkipped("MySQL only.");
+        }
+
+        $row = $this->connection->query('SELECT @@collation_connection, @@time_zone')->one(PDO::FETCH_NUM);
+
+        $this->assertSame([ 'ascii_bin', '+02:30' ], $row);
     }
 
     private function create_transaction_table(): string

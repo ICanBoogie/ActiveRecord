@@ -6,7 +6,7 @@ use SensitiveParameter;
 
 final readonly class ConnectionDefinition
 {
-    public const DEFAULT_CHARSET_AND_COLLATE = "utf8/general_ci";
+    public const DEFAULT_CHARSET_AND_COLLATE = "utf8mb4/unicode_ci";
 
     public const DEFAULT_TIMEZONE = '+00:00';
 

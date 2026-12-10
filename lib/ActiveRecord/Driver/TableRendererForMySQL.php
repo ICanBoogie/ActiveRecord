@@ -25,7 +25,7 @@ final class TableRendererForMySQL extends TableRenderer
      */
     public function __construct(
         string $table_name_prefix = '',
-        private readonly string $collate = 'utf8_general_ci',
+        private readonly string $collate = 'utf8mb4_unicode_ci',
     ) {
         parent::__construct($table_name_prefix);
     }

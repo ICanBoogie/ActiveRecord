@@ -67,7 +67,7 @@ final class TableRendererForMySQLTest extends TestCase
         PRIMARY KEY (id),
         FOREIGN KEY (author_id) REFERENCES prefix_authors (id) ON DELETE CASCADE,
         FOREIGN KEY (reviewer_id) REFERENCES prefix_people (id) ON DELETE SET NULL
-        ) COLLATE utf8_general_ci;
+        ) COLLATE utf8mb4_unicode_ci;
         SQL,
             $actual
         );
@@ -99,7 +99,7 @@ final class TableRendererForMySQLTest extends TestCase
         body TEXT NOT NULL,
 
         PRIMARY KEY (id)
-        ) COLLATE utf8_general_ci;
+        ) COLLATE utf8mb4_unicode_ci;
         SQL,
             $actual
         );
@@ -177,7 +177,7 @@ final class TableRendererForMySQLTest extends TestCase
                 PRIMARY KEY (i6),
                 UNIQUE (c2),
                 UNIQUE (c3)
-                ) COLLATE utf8_general_ci;
+                ) COLLATE utf8mb4_unicode_ci;
 
                 CREATE INDEX c1 ON tblSample (c1);
                 CREATE UNIQUE INDEX idx_c4 ON tblSample (c4);
@@ -194,7 +194,7 @@ final class TableRendererForMySQLTest extends TestCase
                 <<<SQL
                 CREATE TABLE tblSample (
                 id INT UNSIGNED NOT NULL AUTO_INCREMENT UNIQUE
-                ) COLLATE utf8_general_ci;
+                ) COLLATE utf8mb4_unicode_ci;
                 SQL,
             ],
 
@@ -210,7 +210,7 @@ final class TableRendererForMySQLTest extends TestCase
                 code CHAR(4) NOT NULL,
 
                 PRIMARY KEY (code)
-                ) COLLATE utf8_general_ci;
+                ) COLLATE utf8mb4_unicode_ci;
                 SQL,
             ],
 
@@ -228,7 +228,7 @@ final class TableRendererForMySQLTest extends TestCase
                 id INT UNSIGNED NOT NULL AUTO_INCREMENT UNIQUE,
 
                 PRIMARY KEY (tenant_id, id)
-                ) COLLATE utf8_general_ci;
+                ) COLLATE utf8mb4_unicode_ci;
                 SQL,
             ],
 
@@ -248,7 +248,7 @@ final class TableRendererForMySQLTest extends TestCase
                 first_name VARCHAR(255) NOT NULL,
                 last_name VARCHAR(255) NOT NULL,
                 email VARCHAR(255) NOT NULL UNIQUE
-                ) COLLATE utf8_general_ci;
+                ) COLLATE utf8mb4_unicode_ci;
 
                 CREATE INDEX name ON tblSample (first_name, last_name);
                 SQL,
@@ -270,7 +270,7 @@ final class TableRendererForMySQLTest extends TestCase
                 first_name VARCHAR(255) NOT NULL,
                 last_name VARCHAR(255) NOT NULL,
                 email VARCHAR(255) NOT NULL UNIQUE
-                ) COLLATE utf8_general_ci;
+                ) COLLATE utf8mb4_unicode_ci;
 
                 CREATE INDEX first_name_last_name ON tblSample (first_name, last_name);
                 SQL,
@@ -292,7 +292,7 @@ final class TableRendererForMySQLTest extends TestCase
                 location_hint VARCHAR(255) NULL,
 
                 PRIMARY KEY (equipment_id, location_id)
-                ) COLLATE utf8_general_ci;
+                ) COLLATE utf8mb4_unicode_ci;
                 SQL,
             ],
 
@@ -320,7 +320,7 @@ final class TableRendererForMySQLTest extends TestCase
                 article_id BIGINT NOT NULL,
 
                 PRIMARY KEY (id)
-                ) COLLATE utf8_general_ci;
+                ) COLLATE utf8mb4_unicode_ci;
                 SQL,
             ],
 
@@ -358,7 +358,7 @@ final class TableRendererForMySQLTest extends TestCase
                 opens_at TIME NOT NULL,
 
                 PRIMARY KEY (id)
-                ) COLLATE utf8_general_ci;
+                ) COLLATE utf8mb4_unicode_ci;
                 SQL,
             ],
 
@@ -387,7 +387,7 @@ final class TableRendererForMySQLTest extends TestCase
                 t DATE NOT NULL DEFAULT '1977-06-06',
                 b1 BOOLEAN NOT NULL DEFAULT TRUE,
                 b2 BOOLEAN NULL DEFAULT FALSE
-                ) COLLATE utf8_general_ci;
+                ) COLLATE utf8mb4_unicode_ci;
                 SQL,
             ],
 

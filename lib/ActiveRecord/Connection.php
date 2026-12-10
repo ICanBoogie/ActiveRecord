@@ -211,8 +211,7 @@ class Connection
             return [];
         }
 
-        $init_command = 'SET NAMES ' . $this->charset;
-        $init_command .= ', time_zone = "' . $this->timezone . '"';
+        $init_command = "SET NAMES $this->charset COLLATE $this->collate, time_zone = '$this->timezone'";
 
         return [
 

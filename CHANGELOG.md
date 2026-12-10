@@ -197,6 +197,8 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
   are quoted with backticks. `ConfigBuilder::build()` also throws `InvalidConfig` when the record
   of a has-many relation, or its `through` record, is not defined.
 - Removed everything related to record caching, for now…
+- `ConnectionDefinition::DEFAULT_CHARSET_AND_COLLATE` is now `utf8mb4/unicode_ci` instead of
+  `utf8/general_ci`, and `TableRendererForMySQL` defaults to `utf8mb4_unicode_ci`.
 
 ### Deprecated Features
 
@@ -221,6 +223,8 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - Fixed `Query::count()` returning the count of the first group with `group()`, ignoring `take()`,
   and failing with `skip()`.
 - Fixed `Query::count()` and the computations failing on PostgreSQL when the query is ordered.
+- Fixed MySQL's `ATTR_INIT_COMMAND` to quote `time_zone` with single quotes instead of double quotes
+  (which failed under `ANSI_QUOTES`) and include `COLLATE` in `SET NAMES`.
 - Fixed `Query::average()`, `sum()`, `minimum()`, `maximum()`, and `$rc` truncating decimal values.
 - Fixed `Query::sum()`, `minimum()`, and `maximum()` failing when no record matches.
 - Fixed float values being truncated to integers when saved.

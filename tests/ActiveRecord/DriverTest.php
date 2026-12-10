@@ -142,7 +142,7 @@ final class DriverTest extends TestCase
 
                 PRIMARY KEY (id),
                 UNIQUE (country, week, product)
-                ) COLLATE utf8_general_ci;
+                ) COLLATE utf8mb4_unicode_ci;
 
                 CREATE INDEX my_week_index ON menus (week);
                 MySQL,
