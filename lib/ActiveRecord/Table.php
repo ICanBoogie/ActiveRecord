@@ -493,14 +493,35 @@ class Table
     /**
      * Deletes a record.
      *
+     * If the record is spread over multiple tables, each table is deleted from in a transaction,
+     * starting from the child table up to the root table.
+     *
      * @param int|string|array<int|string> $key
      *
      * @throws StatementNotValid if a statement fails.
      */
     public function delete(int|string|array $key): void
     {
-        $this->parent?->delete($key);
+        if (!$this->parent) {
+            $this->delete_own($key);
 
+            return;
+        }
+
+        $this->connection->transaction(function () use ($key): void {
+            for ($table = $this; $table; $table = $table->parent) {
+                $table->delete_own($key);
+            }
+        });
+    }
+
+    /**
+     * Deletes the row from this table only, ignoring parent tables.
+     *
+     * @param int|string|array<int|string> $key
+     */
+    private function delete_own(int|string|array $key): void
+    {
         $where = 'WHERE ';
 
         if (is_array($this->primary)) {

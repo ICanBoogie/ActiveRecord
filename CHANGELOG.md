@@ -28,7 +28,7 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - Added `Connection::transaction()` to run a callback in a transaction, or in a savepoint when a transaction is
   already active, so that a nested failure only rolls back its own work. It rolls back when the commit fails, and
   throws instead of losing the writes silently when PostgreSQL can't commit because of a failed statement, or when
-  MySQL already rolled back the transaction, e.g. on deadlock. `Table` uses it to save records.
+  MySQL already rolled back the transaction, e.g. on deadlock. `Table` uses it to save and delete records.
 - Added `Connection::after_commit()` to run a callback once the outermost `transaction()` is committed. The callback
   is dropped on rollback.
 - Added `Connection::begin_test_transaction()` and `Connection::rollback_test_transaction()` to isolate tests in a
@@ -213,6 +213,7 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - Remove dependency on icanboogie/common.
 - `ActiveRecord::save()` returns the record.
 - Fixed `ActiveRecord::delete()` for records with a multi-column primary key.
+- Fixed `Table::delete()` for inherited tables to delete child-first in a transaction.
 - Fixed `ActiveRecord::save()` not setting the `Serial` column of a multi-column primary key, so
   that saving the record again inserted another row. A record without a value for that column is now
   inserted instead of upserted: a conflict with another unique index throws `StatementNotValid`.

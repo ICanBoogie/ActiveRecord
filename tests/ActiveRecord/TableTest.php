@@ -301,6 +301,100 @@ final class TableTest extends DbTestCase
         $this->assertSame(0, (int) $this->animals->execute("SELECT COUNT(*) FROM {self}")->rc);
     }
 
+    //
+    // Delete
+    //
+
+    public function test_delete_deletes_the_hierarchy(): void
+    {
+        $id = $this->dogs->save([ 'name' => "Rex", 'date' => '2020-01-01 00:00:00', 'bark_volume' => 1.5 ]);
+
+        $this->dogs->delete($id);
+
+        $this->assertSame(0, (int) $this->dogs->execute("SELECT COUNT(*) FROM {self} WHERE id = ?", [ $id ])->rc);
+        $this->assertSame(0, (int) $this->animals->execute("SELECT COUNT(*) FROM {self} WHERE id = ?", [ $id ])->rc);
+    }
+
+    public function test_delete_deletes_child_before_parent(): void
+    {
+        $parents = new Table(
+            $this->connection,
+            new TableDefinition(
+                name: 'parents',
+                schema: new SchemaBuilder()
+                    ->add_integer('id', primary: true)
+                    ->add_character('name')
+                    ->build()
+            )
+        );
+
+        $child_schema = new SchemaBuilder()
+            ->add_integer('id', primary: true)
+            ->add_character('nick')
+            ->build();
+
+        $children = new Table(
+            $this->connection,
+            new TableDefinition(
+                name: 'children',
+                schema: new Schema(
+                    columns: $child_schema->columns,
+                    primary: $child_schema->primary,
+                    foreign_keys: [
+                        new Schema\ForeignKey('id', 'parents', 'id', Schema\OnDelete::Restrict),
+                    ],
+                )
+            ),
+            $parents
+        );
+
+        $parents->install();
+        $children->install();
+
+        $parents->insert([ 'id' => 1, 'name' => "Parent" ]);
+        $children->insert([ 'id' => 1, 'nick' => "Child" ]);
+
+        // Fails with a foreign key constraint violation if the parent is deleted first.
+        $children->delete(1);
+
+        $this->assertSame(0, (int) $children->execute("SELECT COUNT(*) FROM {self}")->rc);
+        $this->assertSame(0, (int) $parents->execute("SELECT COUNT(*) FROM {self}")->rc);
+    }
+
+    public function test_delete_rolls_back_the_hierarchy_on_failure(): void
+    {
+        $id = $this->dogs->save([ 'name' => "Rex", 'date' => '2020-01-01 00:00:00', 'bark_volume' => 1.5 ]);
+
+        // Dropping the parent table causes the parent delete to fail after the child row is deleted.
+        $this->animals->drop();
+
+        try {
+            $this->dogs->delete($id);
+            $this->fail("Expected StatementNotValid");
+        } catch (StatementNotValid) {
+            // expected
+        }
+
+        $this->assertFalse($this->connection->pdo->inTransaction());
+        $this->assertSame(1, (int) $this->dogs->execute("SELECT COUNT(*) FROM {self} WHERE id = ?", [ $id ])->rc);
+    }
+
+    public function test_delete_joins_an_active_transaction(): void
+    {
+        $id = $this->dogs->save([ 'name' => "Rex", 'date' => '2020-01-01 00:00:00', 'bark_volume' => 1.5 ]);
+
+        $this->connection->pdo->beginTransaction();
+
+        $this->dogs->delete($id);
+
+        $this->assertTrue($this->connection->pdo->inTransaction(), "the transaction is not committed");
+
+        $this->connection->pdo->rollBack();
+
+        $this->assertSame(1, (int) $this->dogs->execute("SELECT COUNT(*) FROM {self} WHERE id = ?", [ $id ])->rc);
+        $this->assertSame(1, (int) $this->animals->execute("SELECT COUNT(*) FROM {self} WHERE id = ?", [ $id ])->rc);
+    }
+
     public function test_insert_fails_when_ignore_and_upsert(): void
     {
         $this->expectException(LogicException::class);
