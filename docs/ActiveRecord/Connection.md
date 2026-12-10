@@ -258,6 +258,9 @@ $connection = StaticConnectionProvider::connection_for_id('primary');
 Each connection records the statements it executes in `$connection->telemetry`:
 `execute_count` is the number of executions, and `record_execute_time` is a list of
 [ExecuteRecord][] with the timestamp, duration, and statement of each execution.
+`record_execute_time` keeps the most recent `max_records` entries (1000 by default), can be
+disabled with `$connection->telemetry->enabled = false` (or `max_records = 0`), and is reset
+along with `execute_count` when `disconnect()` is called.
 
 
 

@@ -34,9 +34,11 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 - Added `Connection::begin_test_transaction()` and `Connection::rollback_test_transaction()` to isolate tests in a
   transaction, in which the callbacks of `after_commit()` still run.
 - Added `Connection::disconnect()` and `ConnectionRegistry::disconnect()` to roll back and close connections, which
-  are established again when needed.
+  are established again when needed, and reset `Connection::$telemetry`.
 - Dumps of a `Connection` don't show its definition, and `var_dump()` and `print_r()` mask the credentials of a
-  `ConnectionDefinition`.
+  `ConnectionDefinition`, including passwords embedded in DSNs.
+- `ConnectionTelemetry` caps `record_execute_time` at `DEFAULT_MAX_RECORDS` (1000) via `$max_records`, supports
+  opting out via `$enabled = false` or `$max_records = 0`, and provides `reset()`.
 - Added the `#[Comment]` attribute to comment columns, e.g. `#[Character(32), Comment("Login name")]`. Comments are
   exposed as `Schema::$comments`, rendered by MySQL and PostgreSQL, and ignored by SQLite.
 - Added `RelationCollection::columns_to()`, `RelationNotFound`, and `AmbiguousRelation`.

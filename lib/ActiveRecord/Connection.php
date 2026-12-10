@@ -15,6 +15,7 @@ use Pdo\Mysql;
 use RuntimeException;
 use SensitiveParameterValue;
 use Throwable;
+use WeakReference;
 
 use function array_splice;
 use function count;
@@ -161,6 +162,7 @@ class Connection
         } finally {
             $this->established_pdo = null;
             $this->in_test_transaction = false;
+            $this->telemetry->reset();
         }
     }
 
@@ -198,7 +200,9 @@ class Connection
      */
     private function resolve_driver(string $driver_name): Driver
     {
-        $connection_provider = fn() => $this;
+        $ref = WeakReference::create($this);
+        $connection_provider = static fn(): Connection => $ref->get()
+            ?? throw new LogicException("The connection has been garbage collected.");
 
         return match ($driver_name) {
             'mysql' => new MySQLDriver($connection_provider),

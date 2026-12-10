@@ -20,9 +20,13 @@ use SensitiveParameterValue;
 use Test\ICanBoogie\DbTestCase;
 use Test\ICanBoogie\Fixtures;
 use Throwable;
+use WeakReference;
 
 use function array_map;
 use function array_values;
+use function gc_disable;
+use function gc_enable;
+use function gc_enabled;
 use function is_scalar;
 
 #[Group("db")]
@@ -824,6 +828,37 @@ final class ConnectionTest extends DbTestCase
         $row = $this->connection->query('SELECT @@collation_connection, @@time_zone')->one(PDO::FETCH_NUM);
 
         $this->assertSame([ 'ascii_bin', '+02:30' ], $row);
+    }
+
+    public function test_disconnect_resets_telemetry(): void
+    {
+        $this->connection->query('SELECT 1');
+
+        $this->assertGreaterThan(0, $this->connection->telemetry->execute_count);
+        $this->assertNotEmpty($this->connection->telemetry->record_execute_time);
+
+        $this->connection->disconnect();
+
+        $this->assertSame(0, $this->connection->telemetry->execute_count);
+        $this->assertSame([], $this->connection->telemetry->record_execute_time);
+    }
+
+    public function test_connection_is_freed_without_cyclic_gc(): void
+    {
+        $was_enabled = gc_enabled();
+        gc_disable();
+
+        try {
+            $connection = new Connection(new ConnectionDefinition('ephemeral', 'sqlite::memory:'));
+            $weak = WeakReference::create($connection);
+            unset($connection);
+
+            $this->assertNull($weak->get(), "Connection must not be kept alive by a reference cycle.");
+        } finally {
+            if ($was_enabled) {
+                gc_enable();
+            }
+        }
     }
 
     private function create_transaction_table(): string

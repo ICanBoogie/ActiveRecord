@@ -62,7 +62,9 @@ final class Statement
     {
         try {
             $this->telemetry->record_execute_duration(
-                statement: $this->pdo_statement->queryString . ' ' . json_encode($params),
+                statement: $this->telemetry->is_recording
+                    ? $this->pdo_statement->queryString . ' ' . json_encode($params)
+                    : '',
                 closure: fn() => $this->pdo_statement->execute($params)
             );
         } catch (PDOException $e) {

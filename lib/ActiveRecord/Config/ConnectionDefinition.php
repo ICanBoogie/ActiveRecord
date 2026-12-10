@@ -4,6 +4,8 @@ namespace ICanBoogie\ActiveRecord\Config;
 
 use SensitiveParameter;
 
+use function preg_replace;
+
 final readonly class ConnectionDefinition
 {
     public const DEFAULT_CHARSET_AND_COLLATE = "utf8mb4/unicode_ci";
@@ -57,12 +59,27 @@ final readonly class ConnectionDefinition
     {
         return [
             'id' => $this->id,
-            'dsn' => $this->dsn,
+            'dsn' => self::mask_dsn($this->dsn),
             'username' => $this->username === null ? null : '*****',
             'password' => $this->password === null ? null : '*****',
             'table_name_prefix' => $this->table_name_prefix,
             'charset_and_collate' => $this->charset_and_collate,
             'time_zone' => $this->time_zone,
         ];
+    }
+
+    private static function mask_dsn(string $dsn): string
+    {
+        $dsn = preg_replace(
+            '/(?<=^|[:;\s])(password\s*=\s*)(?:\'(?:\\\\.|[^\'])*\'|"(?:\\\\.|[^"])*"|[^;\s]+)/i',
+            '$1*****',
+            $dsn,
+        ) ?? $dsn;
+
+        return preg_replace(
+            '#(://[^:@/\s]+:)[^@/\s]+(@)#',
+            '$1*****$2',
+            $dsn,
+        ) ?? $dsn;
     }
 }
