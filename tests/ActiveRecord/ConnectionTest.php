@@ -861,6 +861,83 @@ final class ConnectionTest extends DbTestCase
         }
     }
 
+    public function test_list_tables_and_drop_tables_with_foreign_keys(): void
+    {
+        $suffix = uniqid();
+        $parent = "fk_parent_$suffix";
+        $child = "fk_child_$suffix";
+
+        $this->connection->exec("CREATE TABLE $parent (id INT PRIMARY KEY)");
+        $this->connection->exec(
+            "CREATE TABLE $child (id INT PRIMARY KEY, parent_id INT NOT NULL, FOREIGN KEY (parent_id) REFERENCES $parent (id))"
+        );
+
+        try {
+            $tables = $this->connection->driver->list_tables();
+            $this->assertContains($parent, $tables);
+            $this->assertContains($child, $tables);
+
+            // Drop parent before child to verify foreign key constraints do not block dropping.
+            $this->connection->driver->drop_tables($parent, $child);
+            $this->connection->driver->drop_tables(); // No-op when empty.
+
+            $this->assertFalse($this->connection->table_exists($parent));
+            $this->assertFalse($this->connection->table_exists($child));
+        } finally {
+            $this->connection->driver->drop_tables($child, $parent);
+        }
+    }
+
+    public function test_drop_all_tables_respects_prefix(): void
+    {
+        $prefix = 'p' . uniqid() . '_';
+        $other = 'other_' . uniqid();
+
+        $prefixed = new Connection(
+            new ConnectionDefinition(
+                id: 'prefixed_' . uniqid(),
+                dsn: Fixtures::dsn(),
+                username: Fixtures::username(),
+                password: Fixtures::password(),
+                table_name_prefix: $prefix,
+            )
+        );
+
+        $parent = "{$prefix}parent";
+        $child = "{$prefix}child";
+
+        $prefixed->exec("CREATE TABLE $parent (id INT PRIMARY KEY)");
+        $prefixed->exec(
+            "CREATE TABLE $child (id INT PRIMARY KEY, parent_id INT NOT NULL, FOREIGN KEY (parent_id) REFERENCES $parent (id))"
+        );
+        $prefixed->exec("CREATE TABLE $other (id INT PRIMARY KEY)");
+
+        try {
+            $prefixed->drop_all_tables();
+
+            $this->assertFalse($prefixed->table_exists('parent'));
+            $this->assertFalse($prefixed->table_exists('child'));
+            $this->assertTrue($prefixed->driver->table_exists($other));
+        } finally {
+            $prefixed->driver->drop_tables($child, $parent, $other);
+            $prefixed->disconnect();
+        }
+    }
+
+    public function test_drop_all_tables_without_prefix(): void
+    {
+        $connection = new Connection(new ConnectionDefinition('all', 'sqlite::memory:'));
+        $connection->exec('CREATE TABLE parent (id INTEGER PRIMARY KEY AUTOINCREMENT)');
+        $connection->exec(
+            'CREATE TABLE child (id INTEGER PRIMARY KEY AUTOINCREMENT, parent_id INTEGER NOT NULL REFERENCES parent (id))'
+        );
+
+        $connection->drop_all_tables();
+
+        $this->assertSame([], $connection->driver->list_tables());
+        $connection->disconnect();
+    }
+
     private function create_transaction_table(): string
     {
         $table = 'tx' . uniqid();

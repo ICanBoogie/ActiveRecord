@@ -35,6 +35,8 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
   transaction, in which the callbacks of `after_commit()` still run.
 - Added `Connection::disconnect()` and `ConnectionRegistry::disconnect()` to roll back and close connections, which
   are established again when needed, and reset `Connection::$telemetry`.
+- Added `Driver::list_tables()`, `Driver::drop_tables()`, and `Connection::drop_all_tables()` to list tables and drop
+  them regardless of foreign key constraints, respecting `Connection::$table_name_prefix`.
 - Dumps of a `Connection` don't show its definition, and `var_dump()` and `print_r()` mask the credentials of a
   `ConnectionDefinition`, including passwords embedded in DSNs.
 - `ConnectionTelemetry` caps `record_execute_time` at `DEFAULT_MAX_RECORDS` (1000) via `$max_records`, supports

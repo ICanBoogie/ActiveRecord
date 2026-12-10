@@ -3,6 +3,11 @@
 namespace ICanBoogie\ActiveRecord\Driver;
 
 use ICanBoogie\ActiveRecord\Schema;
+use PDO;
+
+use function array_map;
+use function implode;
+use function in_array;
 
 /**
  * Connection driver for PostgreSQL.
@@ -47,11 +52,31 @@ final class PostgreSQLDriver extends BasicDriver
      */
     public function table_exists(string $table_name): bool
     {
-        $tables = $this->connection
-            ->query('SELECT tablename FROM pg_tables WHERE schemaname = current_schema()')
-            ->all(\PDO::FETCH_COLUMN);
+        return in_array($table_name, $this->list_tables(), true);
+    }
 
-        return \in_array($table_name, $tables);
+    /**
+     * @inheritdoc
+     */
+    public function list_tables(): array
+    {
+        /** @var list<string> */
+        return $this->connection
+            ->query('SELECT tablename FROM pg_tables WHERE schemaname = current_schema()')
+            ->all(PDO::FETCH_COLUMN);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function drop_tables(string ...$table_names): void
+    {
+        if (!$table_names) {
+            return;
+        }
+
+        $quoted = implode(', ', array_map($this->quote_identifier(...), $table_names));
+        $this->connection->exec("DROP TABLE IF EXISTS $quoted CASCADE");
     }
 
     /**

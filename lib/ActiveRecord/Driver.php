@@ -48,6 +48,24 @@ interface Driver
     public function table_exists(string $table_name): bool;
 
     /**
+     * Lists the tables of the database.
+     *
+     * @return list<string>
+     *     The names of the tables, including any prefix.
+     */
+    public function list_tables(): array;
+
+    /**
+     * Drops the specified tables, ignoring foreign key constraints.
+     *
+     * @param string ...$table_names
+     *     The names of the tables, including any prefix.
+     *
+     * @throws Throwable
+     */
+    public function drop_tables(string ...$table_names): void;
+
+    /**
      * Optimizes the tables of the database.
      */
     public function optimize(): void;

@@ -3,6 +3,7 @@
 namespace ICanBoogie\ActiveRecord\Driver;
 
 use ICanBoogie\ActiveRecord\Schema;
+use PDO;
 
 /**
  * Connection driver for SQLite.
@@ -25,9 +26,41 @@ final class SQLiteDriver extends BasicDriver
     {
         $tables = $this->connection
             ->query('SELECT name FROM sqlite_master WHERE type = "table" AND name = ?', [ $table_name ])
-            ->all(\PDO::FETCH_COLUMN);
+            ->all(PDO::FETCH_COLUMN);
 
         return count($tables) > 0;
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function list_tables(): array
+    {
+        /** @var list<string> */
+        return $this->connection
+            ->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+            ->all(PDO::FETCH_COLUMN);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function drop_tables(string ...$table_names): void
+    {
+        if (!$table_names) {
+            return;
+        }
+
+        $connection = $this->connection;
+        $connection->exec('PRAGMA foreign_keys = OFF');
+
+        try {
+            foreach ($table_names as $table_name) {
+                $connection->exec('DROP TABLE IF EXISTS ' . $this->quote_identifier($table_name));
+            }
+        } finally {
+            $connection->exec('PRAGMA foreign_keys = ON');
+        }
     }
 
     /**

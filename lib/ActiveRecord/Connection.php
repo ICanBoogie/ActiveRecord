@@ -17,9 +17,11 @@ use SensitiveParameterValue;
 use Throwable;
 use WeakReference;
 
+use function array_filter;
 use function array_splice;
 use function count;
 use function explode;
+use function str_starts_with;
 use function strtr;
 
 /**
@@ -620,6 +622,25 @@ class Connection
     public function table_exists(string $unprefixed_name): bool
     {
         return $this->driver->table_exists($this->table_name_prefix . $unprefixed_name);
+    }
+
+    /**
+     * Drops all tables in the database matching {@see $table_name_prefix}.
+     *
+     * @throws Throwable
+     */
+    public function drop_all_tables(): void
+    {
+        $tables = $this->driver->list_tables();
+
+        if ($this->table_name_prefix !== '') {
+            $tables = array_filter(
+                $tables,
+                fn(string $table): bool => str_starts_with($table, $this->table_name_prefix),
+            );
+        }
+
+        $this->driver->drop_tables(...$tables);
     }
 
     public function optimize(): void

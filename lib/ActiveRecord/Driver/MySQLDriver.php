@@ -3,8 +3,11 @@
 namespace ICanBoogie\ActiveRecord\Driver;
 
 use ICanBoogie\ActiveRecord\Schema;
+use PDO;
 
+use function array_map;
 use function implode;
+use function in_array;
 
 /**
  * Connection driver for MySQL.
@@ -25,9 +28,36 @@ final class MySQLDriver extends BasicDriver
      */
     public function table_exists(string $table_name): bool
     {
-        $tables = $this->connection->query('SHOW TABLES')->all(\PDO::FETCH_COLUMN);
+        return in_array($table_name, $this->list_tables(), true);
+    }
 
-        return \in_array($table_name, $tables);
+    /**
+     * @inheritdoc
+     */
+    public function list_tables(): array
+    {
+        /** @var list<string> */
+        return $this->connection->query('SHOW TABLES')->all(PDO::FETCH_COLUMN);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function drop_tables(string ...$table_names): void
+    {
+        if (!$table_names) {
+            return;
+        }
+
+        $connection = $this->connection;
+        $quoted = implode(', ', array_map($this->quote_identifier(...), $table_names));
+        $connection->exec('SET FOREIGN_KEY_CHECKS = 0');
+
+        try {
+            $connection->exec("DROP TABLE IF EXISTS $quoted");
+        } finally {
+            $connection->exec('SET FOREIGN_KEY_CHECKS = 1');
+        }
     }
 
     /**
@@ -35,9 +65,10 @@ final class MySQLDriver extends BasicDriver
      */
     public function optimize(): void
     {
-        $connection = $this->connection;
-        /** @var array<string> $tables */
-        $tables = $connection->query('SHOW TABLES')->all(\PDO::FETCH_COLUMN);
-        $connection->exec('OPTIMIZE TABLE ' . implode(', ', $tables));
+        $tables = $this->list_tables();
+
+        if ($tables) {
+            $this->connection->exec('OPTIMIZE TABLE ' . implode(', ', $tables));
+        }
     }
 }
