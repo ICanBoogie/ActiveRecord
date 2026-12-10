@@ -465,4 +465,39 @@ final class TableTest extends DbTestCase
             ->all;
         $this->assertEquals([ $values ], $actual);
     }
+
+    public function test_unnamed_indexes_do_not_collide_across_tables(): void
+    {
+        $users = new Table(
+            $this->connection,
+            new TableDefinition(
+                name: 'users',
+                schema: new SchemaBuilder()
+                    ->add_serial('id')
+                    ->add_character('status')
+                    ->add_index('status')
+                    ->build()
+            )
+        );
+
+        $orders = new Table(
+            $this->connection,
+            new TableDefinition(
+                name: 'orders',
+                schema: new SchemaBuilder()
+                    ->add_serial('id')
+                    ->add_character('status')
+                    ->add_character('animals')
+                    ->add_index('status')
+                    ->add_index('animals')
+                    ->build()
+            )
+        );
+
+        $users->install();
+        $orders->install();
+
+        $this->assertTrue($users->is_installed());
+        $this->assertTrue($orders->is_installed());
+    }
 }

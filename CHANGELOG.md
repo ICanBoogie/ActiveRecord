@@ -158,6 +158,8 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
   trigger the update. This matches MySQL and PostgreSQL.
 - Removed `ScopeNotDefine`, a leftover from scopes.
 - Removed `StatementInvocationFailed` for it's never used.
+- Unnamed indexes on SQLite and PostgreSQL are now scoped with the prefixed table name
+  (e.g. `prefix_users_status`), instead of using bare column names that collide across tables.
 - When `foreign_key` is omitted, a has-many relation now resolves it from the `BelongsTo` column of
   the related record that references the owner, or one of its ancestors. It used to default to the
   name of the owner's primary key, which silently matched the wrong records when the related record

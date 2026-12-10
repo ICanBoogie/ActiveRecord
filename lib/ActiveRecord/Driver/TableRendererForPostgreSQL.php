@@ -113,6 +113,15 @@ final class TableRendererForPostgreSQL extends TableRenderer
         return implode("\n", $statements);
     }
 
+    /**
+     * PostgreSQL index names are schema-global and share the namespace with tables, views, and
+     * sequences, so generated names are scoped to the table.
+     */
+    protected function scope_index_names(): bool
+    {
+        return true;
+    }
+
     protected function render_table_options(): array
     {
         return [];

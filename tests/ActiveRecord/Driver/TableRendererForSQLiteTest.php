@@ -78,6 +78,30 @@ final class TableRendererForSQLiteTest extends TestCase
         SQL, $actual);
     }
 
+    public function test_render_prefixed_unnamed_index(): void
+    {
+        $schema = new Schema(
+            columns: [
+                'id' => new Serial(),
+                'status' => new Character(32),
+            ],
+            primary: 'id',
+            indexes: [ new Index('status') ],
+        );
+
+        $renderer = new TableRendererForSQLite('prefix_');
+        $actual = $renderer->render($schema, 'prefix_books');
+
+        $this->assertEquals(<<<SQL
+        CREATE TABLE prefix_books (
+        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+        status VARCHAR(32) NOT NULL
+        );
+
+        CREATE INDEX prefix_books_status ON prefix_books (status);
+        SQL, $actual);
+    }
+
     /**
      * @param non-empty-string|non-empty-array<non-empty-string> $primary
      */
@@ -207,7 +231,7 @@ final class TableRendererForSQLiteTest extends TestCase
                 UNIQUE (c3)
                 );
 
-                CREATE INDEX c1 ON tblSample (c1);
+                CREATE INDEX tblSample_c1 ON tblSample (c1);
                 CREATE UNIQUE INDEX idx_c4 ON tblSample (c4);
                 CREATE INDEX idx_i2 ON tblSample (i2, i3);
                 SQL,
@@ -266,7 +290,7 @@ final class TableRendererForSQLiteTest extends TestCase
                 email VARCHAR(255) NOT NULL UNIQUE
                 );
 
-                CREATE INDEX first_name_last_name ON tblSample (first_name, last_name);
+                CREATE INDEX tblSample_first_name_last_name ON tblSample (first_name, last_name);
                 SQL,
             ],
 

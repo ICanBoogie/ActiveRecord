@@ -129,6 +129,14 @@ final class TableRendererForSQLite extends TableRenderer
         return $constraints;
     }
 
+    /**
+     * SQLite index names are database-global, so generated names are scoped to the table.
+     */
+    protected function scope_index_names(): bool
+    {
+        return true;
+    }
+
     protected function render_table_options(): array
     {
         return [];
