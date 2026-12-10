@@ -3,10 +3,14 @@
 namespace Test\ICanBoogie\ActiveRecord;
 
 use ICanBoogie\ActiveRecord\Config\ConnectionDefinition;
+use ICanBoogie\ActiveRecord\Connection;
 use ICanBoogie\ActiveRecord\ConnectionNotEstablished;
 use ICanBoogie\ActiveRecord\ConnectionRegistry;
+use PDO;
+use PDOException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use Test\ICanBoogie\Fixtures;
 
 use function uniqid;
@@ -60,6 +64,48 @@ final class ConnectionRegistryTest extends TestCase
 
         $this->assertFalse($pdo->inTransaction());
         $this->assertNotSame($pdo, $this->connections->connection_for_id('one')->pdo);
+    }
+
+    public function test_disconnect_disconnects_all_connections_even_when_one_throws(): void
+    {
+        $connections = new ConnectionRegistry([
+            new ConnectionDefinition(id: 'one', dsn: 'sqlite::memory:'),
+            new ConnectionDefinition(id: 'two', dsn: 'sqlite::memory:'),
+            new ConnectionDefinition(id: 'three', dsn: 'sqlite::memory:'),
+        ]);
+
+        $one = $connections->connection_for_id('one');
+        $two = $connections->connection_for_id('two');
+        $three = $connections->connection_for_id('three');
+
+        $failing_pdo = new class ('sqlite::memory:') extends PDO {
+            public function inTransaction(): bool
+            {
+                return true;
+            }
+
+            public function rollBack(): bool
+            {
+                throw new PDOException("Rollback failed");
+            }
+        };
+
+        new ReflectionProperty(Connection::class, 'established_pdo')
+            ->setValue($one, $failing_pdo);
+
+        $caught = null;
+
+        try {
+            $connections->disconnect();
+        } catch (PDOException $e) {
+            $caught = $e;
+        }
+
+        $this->assertNotNull($caught);
+        $this->assertSame("Rollback failed", $caught->getMessage());
+        $this->assertFalse($one->__debugInfo()['connected']);
+        $this->assertFalse($two->__debugInfo()['connected']);
+        $this->assertFalse($three->__debugInfo()['connected']);
     }
 
     public function test_dump_does_not_expose_the_credentials(): void

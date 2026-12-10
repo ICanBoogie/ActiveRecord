@@ -124,15 +124,25 @@ class Connection
         $this->established_pdo = $this->new_pdo();
     }
 
+    /**
+     * @throws ConnectionNotEstablished
+     */
     private function new_pdo(): PDO
     {
         $definition = $this->definition->getValue();
 
-        $pdo = new PDO($definition->dsn, $definition->username, $definition->password, $this->make_options());
+        try {
+            $pdo = new PDO($definition->dsn, $definition->username, $definition->password, $this->make_options());
 
-        $this->after_connection($pdo);
+            $this->after_connection($pdo);
 
-        return $pdo;
+            return $pdo;
+        } catch (PDOException $e) {
+            throw new ConnectionNotEstablished(
+                $this->id,
+                "Connection not established: {$e->getMessage()}."
+            );
+        }
     }
 
     /**
@@ -354,7 +364,7 @@ class Connection
     public function rollback_test_transaction(): void
     {
         $this->in_test_transaction = false;
-        $this->pdo->rollBack();
+        $this->established_pdo?->rollBack();
     }
 
     /**
@@ -400,7 +410,7 @@ class Connection
     public function is_in_transaction(): bool
     {
         // In a test transaction, only the transaction() of the code under test sets the callbacks.
-        return $this->pdo->inTransaction()
+        return ($this->established_pdo?->inTransaction() ?? false)
             && (!$this->in_test_transaction || $this->after_commit_callbacks !== null);
     }
 
@@ -429,7 +439,7 @@ class Connection
             return;
         }
 
-        if ($this->pdo->inTransaction() && !$this->in_test_transaction) {
+        if ($this->established_pdo?->inTransaction() && !$this->in_test_transaction) {
             throw new LogicException("after_commit() requires the transaction to be begun with transaction()");
         }
 
@@ -478,25 +488,34 @@ class Connection
      */
     private function commit_or_rollback(Closure $callback): mixed
     {
-        $this->pdo->beginTransaction();
+        $pdo = $this->pdo;
+        $pdo->beginTransaction();
 
         try {
             $result = $callback();
+
+            if ($this->established_pdo !== $pdo) {
+                throw new PDOException("The connection was closed during the transaction.");
+            }
 
             // COMMIT silently does nothing on PostgreSQL after a failed statement, and on MySQL after it discarded
             // the transaction, e.g. on deadlock, which PDO only learns from the next statement. Running one makes
             // either of them throw. MySQL gets `DO`, because `exec()` would leave the result of `SELECT` pending.
             match ($this->driver_name) {
-                'mysql' => $this->pdo->exec('DO 1'),
-                'pgsql' => $this->pdo->exec('SELECT 1'),
+                'mysql' => $pdo->exec('DO 1'),
+                'pgsql' => $pdo->exec('SELECT 1'),
                 default => null,
             };
 
-            $this->pdo->commit();
+            $pdo->commit();
         } catch (Throwable $e) {
             // A failed COMMIT leaves the transaction open on SQLite, but not on PostgreSQL.
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
+            if ($this->established_pdo === $pdo && $pdo->inTransaction()) {
+                try {
+                    $pdo->rollBack();
+                } catch (PDOException) {
+                    // The connection may have dropped; this exception would hide the original one.
+                }
             }
 
             throw $e;
@@ -521,25 +540,33 @@ class Connection
         // The depth makes the name unique among the savepoints that are alive.
         $name = 'sp_' . ++$this->savepoint_depth;
         $after_commit_count = count($this->after_commit_callbacks ?? []);
+        $pdo = $this->pdo;
 
         try {
-            $this->pdo->exec("SAVEPOINT $name");
+            $pdo->exec("SAVEPOINT $name");
 
             try {
                 $result = $callback();
+
+                if ($this->established_pdo !== $pdo) {
+                    throw new PDOException("The connection was closed during the transaction.");
+                }
+
                 // Fails on PostgreSQL after a failed statement, the savepoint must then be rolled back.
-                $this->pdo->exec("RELEASE SAVEPOINT $name");
+                $pdo->exec("RELEASE SAVEPOINT $name");
             } catch (Throwable $e) {
                 if ($this->after_commit_callbacks !== null) {
                     array_splice($this->after_commit_callbacks, $after_commit_count);
                 }
 
-                try {
-                    $this->pdo->exec("ROLLBACK TO SAVEPOINT $name");
-                    $this->pdo->exec("RELEASE SAVEPOINT $name");
-                } catch (PDOException) {
-                    // The savepoint is gone with the whole transaction, e.g. on a MySQL deadlock. This exception
-                    // would hide the one that says why.
+                if ($this->established_pdo === $pdo) {
+                    try {
+                        $pdo->exec("ROLLBACK TO SAVEPOINT $name");
+                        $pdo->exec("RELEASE SAVEPOINT $name");
+                    } catch (PDOException) {
+                        // The savepoint is gone with the whole transaction, e.g. on a MySQL deadlock. This exception
+                        // would hide the one that says why.
+                    }
                 }
 
                 throw $e;

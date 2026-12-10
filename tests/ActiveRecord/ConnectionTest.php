@@ -4,6 +4,8 @@ namespace Test\ICanBoogie\ActiveRecord;
 
 use ICanBoogie\ActiveRecord\Config\ConnectionDefinition;
 use ICanBoogie\ActiveRecord\Connection;
+use ICanBoogie\ActiveRecord\ConnectionNotEstablished;
+use ICanBoogie\ActiveRecord\ConnectionTelemetry;
 use LogicException;
 use PDO;
 use PDOException;
@@ -14,6 +16,7 @@ use ReflectionClass;
 use ReflectionMethod;
 use ReflectionProperty;
 use RuntimeException;
+use SensitiveParameterValue;
 use Test\ICanBoogie\DbTestCase;
 use Test\ICanBoogie\Fixtures;
 use Throwable;
@@ -602,6 +605,165 @@ final class ConnectionTest extends DbTestCase
         }
 
         $this->assertSame([ 'failed' ], $actual);
+        $this->assertFalse($this->connection->__debugInfo()['connected']);
+    }
+
+    public function test_disconnect_and_reconnect_inside_transaction_does_not_commit_new_pdo(): void
+    {
+        $actual = [];
+
+        try {
+            $this->connection->transaction(function () use (&$actual) {
+                $this->connection->after_commit(function () use (&$actual) {
+                    $actual[] = 'ran';
+                });
+                $this->connection->disconnect();
+                $this->connection->pdo->beginTransaction();
+            });
+        } catch (PDOException) {
+            $actual[] = 'failed';
+        }
+
+        $this->assertSame([ 'failed' ], $actual);
+        $this->assertTrue($this->connection->pdo->inTransaction());
+        $this->connection->pdo->rollBack();
+    }
+
+    public function test_disconnect_and_reconnect_inside_savepoint_does_not_release_on_new_pdo(): void
+    {
+        $actual = [];
+
+        $this->connection->begin_test_transaction();
+
+        try {
+            $this->connection->transaction(function () use (&$actual) {
+                $this->connection->after_commit(function () use (&$actual) {
+                    $actual[] = 'ran';
+                });
+                $this->connection->disconnect();
+                $this->connection->pdo->beginTransaction();
+            });
+        } catch (PDOException) {
+            $actual[] = 'failed';
+        }
+
+        $this->assertSame([ 'failed' ], $actual);
+        $this->assertTrue($this->connection->pdo->inTransaction());
+        $this->connection->pdo->rollBack();
+    }
+
+    public function test_disconnected_connection_does_not_reconnect_on_transaction_checks(): void
+    {
+        $this->connection->begin_test_transaction();
+        $this->connection->disconnect();
+
+        $this->assertFalse($this->connection->is_in_transaction());
+
+        $ran = false;
+        $this->connection->after_commit(function () use (&$ran) {
+            $ran = true;
+        });
+        $this->assertTrue($ran);
+
+        $this->connection->rollback_test_transaction();
+
+        $this->assertFalse($this->connection->__debugInfo()['connected']);
+    }
+
+    public function test_disconnected_connection_does_not_reconnect_when_transaction_throws(): void
+    {
+        try {
+            $this->connection->transaction(function () {
+                $this->connection->disconnect();
+
+                throw new RuntimeException("Oops");
+            });
+        } catch (RuntimeException) {
+            // expected
+        }
+
+        $this->assertFalse($this->connection->__debugInfo()['connected']);
+    }
+
+    public function test_disconnected_connection_does_not_reconnect_when_savepoint_throws(): void
+    {
+        $this->connection->begin_test_transaction();
+
+        try {
+            $this->connection->transaction(function () {
+                $this->connection->disconnect();
+
+                throw new RuntimeException("Oops");
+            });
+        } catch (RuntimeException) {
+            // expected
+        }
+
+        $this->assertFalse($this->connection->__debugInfo()['connected']);
+    }
+
+    public function test_rollback_failure_does_not_mask_original_exception(): void
+    {
+        $connection = new Connection(new ConnectionDefinition('failing', 'sqlite::memory:'));
+        $failing_pdo = new class ('sqlite::memory:') extends PDO {
+            public function beginTransaction(): bool
+            {
+                return true;
+            }
+
+            public function inTransaction(): bool
+            {
+                return true;
+            }
+
+            public function rollBack(): bool
+            {
+                throw new PDOException("Connection lost during rollback");
+            }
+        };
+
+        new ReflectionProperty(Connection::class, 'established_pdo')
+            ->setValue($connection, $failing_pdo);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage("Original error");
+
+        $connection->transaction(function () {
+            throw new RuntimeException("Original error");
+        });
+    }
+
+    public function test_reconnect_failure_throws_connection_not_established(): void
+    {
+        $reflection = new ReflectionClass(Connection::class);
+        $connection = $reflection->newInstanceWithoutConstructor();
+        $definition = new ConnectionDefinition('bad', 'mysql:dbname=bad_database' . uniqid());
+
+        foreach ([
+            'id' => $definition->id,
+            'driver_name' => 'mysql',
+            'charset' => 'utf8mb4',
+            'collate' => 'utf8mb4_unicode_ci',
+            'timezone' => '+00:00',
+            'table_name_prefix' => '',
+            'telemetry' => new ConnectionTelemetry($definition->id),
+            'definition' => new SensitiveParameterValue($definition),
+        ] as $property => $value) {
+            new ReflectionProperty(Connection::class, $property)->setValue($connection, $value);
+        }
+
+        foreach ([
+            fn() => $connection->prepare('SELECT 1'),
+            fn() => $connection->query('SELECT 1'),
+            fn() => $connection->exec('SELECT 1'),
+        ] as $call) {
+            try {
+                $call();
+                $this->fail("Expected ConnectionNotEstablished");
+            } catch (ConnectionNotEstablished $e) {
+                $this->assertSame($definition->id, $e->id);
+            }
+        }
     }
 
     public function test_dump_does_not_expose_the_password(): void

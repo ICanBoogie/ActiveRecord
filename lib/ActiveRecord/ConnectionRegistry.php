@@ -4,6 +4,7 @@ namespace ICanBoogie\ActiveRecord;
 
 use ICanBoogie\ActiveRecord\Config\ConnectionDefinition;
 use PDOException;
+use Throwable;
 
 use function ICanBoogie\iterable_to_dictionary;
 
@@ -62,11 +63,24 @@ class ConnectionRegistry implements ConnectionProvider, ConnectionIterator
 
     /**
      * Disconnects the established connections, see {@see Connection::disconnect()}.
+     *
+     * @throws Throwable the first exception thrown while disconnecting, after all connections have been
+     *     disconnected.
      */
     public function disconnect(): void
     {
+        $first = null;
+
         foreach ($this->established as $connection) {
-            $connection->disconnect();
+            try {
+                $connection->disconnect();
+            } catch (Throwable $e) {
+                $first ??= $e;
+            }
+        }
+
+        if ($first !== null) {
+            throw $first;
         }
     }
 
