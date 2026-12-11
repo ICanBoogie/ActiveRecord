@@ -74,6 +74,14 @@ final class QueryDeleteTest extends DbTestCase
         $this->assertSame([ "a", "c" ], $actual);
     }
 
+    public function test_delete_with_empty_array_deletes_nothing(): void
+    {
+        $actual = $this->comments->where([ 'body' => [] ])->delete();
+
+        $this->assertSame(0, $actual);
+        $this->assertSame([ "a", "b", "c" ], $this->comment_bodies());
+    }
+
     public function test_every_record_is_deleted_without_conditions(): void
     {
         $actual = $this->comments->query()->delete();
@@ -143,10 +151,6 @@ final class QueryDeleteTest extends DbTestCase
 
     public function test_a_negated_column_without_values_next_to_a_column_is_accepted(): void
     {
-        if ($this->comments->connection->driver_name !== 'sqlite') {
-            $this->markTestSkipped("Only SQLite accepts `NOT IN()`");
-        }
-
         $this->comments->where([ '!comment_id' => [], 'body' => "b" ])->delete();
 
         $actual = $this->comment_bodies();

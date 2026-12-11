@@ -206,6 +206,22 @@ final class QueryRecordsTest extends DbTestCase
         $this->assertNull($actual);
     }
 
+    public function test_where_with_empty_array_matches_no_records(): void
+    {
+        $this->assertSame([], $this->cars->where([ 'name' => [] ])->records());
+        $this->assertSame([], $this->cars->where([ 'name' => [], 'car_id' => 1 ])->records());
+    }
+
+    public function test_where_with_negated_empty_array_matches_all_records(): void
+    {
+        $this->assertCount(3, $this->cars->where([ '!name' => [] ])->records());
+
+        $actual = $this->cars->where([ '!name' => [], 'name' => "Car 1" ])->records();
+
+        $this->assertCount(1, $actual);
+        $this->assertSame("Car 1", $actual[0]->name);
+    }
+
     /**
      * @param Closure(Query<Car>): mixed $fetch
      */

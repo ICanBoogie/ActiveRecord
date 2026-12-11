@@ -214,6 +214,7 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 
 ### Other Changes
 
+- Fixed `Query::where()` with empty array values: `['col' => []]` now renders `1 = 0` (matches no records) and `['!col' => []]` renders `1 = 1` (matches every record) across SQLite, MySQL, and PostgreSQL, instead of invalid `IN()` / `NOT IN()`.
 - Date properties use property hooks.
 - Remove dependency on icanboogie/common.
 - `ActiveRecord::save()` returns the record.

@@ -79,6 +79,14 @@ final class QueryUpdateTest extends DbTestCase
         $this->assertSame([ "a" => $this->first, "b" => $this->second, "c" => $this->second ], $actual);
     }
 
+    public function test_update_with_empty_array_updates_nothing(): void
+    {
+        $actual = $this->comments->where([ 'body' => [] ])->update([ 'nid' => $this->second ]);
+
+        $this->assertSame(0, $actual);
+        $this->assertSame([ "a" => $this->first, "b" => $this->first, "c" => $this->second ], $this->comment_nids());
+    }
+
     public function test_every_record_is_updated_without_conditions(): void
     {
         $actual = $this->comments->query()->update([ 'body' => "z" ]);

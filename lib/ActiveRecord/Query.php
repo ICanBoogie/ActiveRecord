@@ -634,6 +634,14 @@ class Query implements IteratorAggregate
             $conditions_args = [];
 
             foreach ($conditions as $column => $arg) {
+                $negated = str_starts_with((string)$column, '!');
+
+                if ($arg === []) {
+                    $c .= ' AND ' . ($negated ? '1 = 1' : '1 = 0');
+
+                    continue;
+                }
+
                 if (is_array($arg) || $arg instanceof self) {
                     $joined = '';
 
@@ -649,15 +657,13 @@ class Query implements IteratorAggregate
                         $conditions_args = array_merge($conditions_args, $arg->args);
                     }
 
-                    $negated = $column[0] == '!';
-                    $identifier = $this->quote_identifier($negated ? substr($column, 1) : $column);
+                    $identifier = $this->quote_identifier($negated ? substr((string)$column, 1) : (string)$column);
 
                     $c .= ' AND ' . $identifier . ($negated ? ' NOT IN(' : ' IN(') . $joined . ')';
                 } else {
                     $conditions_args[] = $arg;
 
-                    $negated = $column[0] == '!';
-                    $identifier = $this->quote_identifier($negated ? substr($column, 1) : $column);
+                    $identifier = $this->quote_identifier($negated ? substr((string)$column, 1) : (string)$column);
 
                     $c .= ' AND ' . $identifier . ($negated ? ' != ' : ' = ') . '?';
                 }
@@ -746,7 +752,7 @@ class Query implements IteratorAggregate
     {
         [ $conditions, $conditions_args ] = $this->deferred_parse_conditions(...$conditions_and_args);
 
-        // `NOT IN()` matches every record.
+        // Negated empty arrays (`1 = 1`) match every record.
         $first = $conditions_and_args[0] ?? null;
         $matches_all = is_array($first)
             && array_all($first, fn($value, $column) => $value === [] && str_starts_with((string)$column, '!'));
