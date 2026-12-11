@@ -16,6 +16,7 @@ PHP 8.4+, `icanboogie/config` ^7.0, `icanboogie/prototype` ^7.0
 
 ### New features
 
+- Added `UniqueConstraintViolation` (extending `StatementNotValid`), thrown via `StatementNotValid::from()` when a statement violates a unique or primary key constraint on SQLite, MySQL, or PostgreSQL.
 - `ConfigBuilder` implements `ICanBoogie\Config\Builder`, so it can be used directly as a configuration builder.
 - Custom column types: the columns, except `Serial` and `BelongsTo`, can be extended, e.g.
   `class Uuid extends Character`. A custom column is rendered as the column it extends, and a cached

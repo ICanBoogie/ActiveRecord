@@ -31,6 +31,7 @@ try {
 | [RelationNotPreloadable][]     | A relation that can't be preloaded is included in a query, e.g. a relation through a pivot. `relation` is the relation. |
 | [StatementNotValid][]          | A statement can't be prepared or executed. `statement`, `args`, and `original`, the `PDOException`, describe it. |
 | [UnableToSetFetchMode][]       | The fetch mode of a statement can't be set.                                                  |
+| [UniqueConstraintViolation][]  | Subclass of [StatementNotValid][] thrown when a statement violates a unique or primary key constraint. |
 
 Some errors are reported with SPL exceptions instead, such as the `LogicException` thrown when a
 model is requested for a record class that is not defined, or when a record without a primary key
@@ -51,5 +52,6 @@ is deleted.
 [RelationNotDefined]:       ../../lib/ActiveRecord/RelationNotDefined.php
 [RelationNotFound]:         ../../lib/ActiveRecord/RelationNotFound.php
 [RelationNotPreloadable]:   ../../lib/ActiveRecord/RelationNotPreloadable.php
-[StatementNotValid]:        ../../lib/ActiveRecord/StatementNotValid.php
-[UnableToSetFetchMode]:     ../../lib/ActiveRecord/UnableToSetFetchMode.php
+[StatementNotValid]:         ../../lib/ActiveRecord/StatementNotValid.php
+[UnableToSetFetchMode]:      ../../lib/ActiveRecord/UnableToSetFetchMode.php
+[UniqueConstraintViolation]: ../../lib/ActiveRecord/UniqueConstraintViolation.php

@@ -259,7 +259,7 @@ class Connection
         try {
             $statement = $this->pdo->prepare($statement);
         } catch (PDOException $e) {
-            throw new StatementNotValid($statement, original: $e);
+            throw StatementNotValid::from($statement, $e);
         }
 
         return new Statement($statement, $this->telemetry);
@@ -307,7 +307,7 @@ class Connection
                 fn() => $this->pdo->exec($statement)
             );
         } catch (PDOException $e) {
-            throw new StatementNotValid($statement, original: $e);
+            throw StatementNotValid::from($statement, $e);
         }
     }
 

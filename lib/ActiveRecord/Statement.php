@@ -68,7 +68,7 @@ final class Statement
                 closure: fn() => $this->pdo_statement->execute($params)
             );
         } catch (PDOException $e) {
-            throw new StatementNotValid($this->pdo_statement->queryString, args: $params, original: $e);
+            throw StatementNotValid::from($this->pdo_statement->queryString, $e, $params);
         }
     }
 
